@@ -14,7 +14,7 @@
 # (with go.sum) pins ulbios/bacnet by commit as a Go pseudo-version; the
 # Dockerfile ARG ULBIOS_COMMIT repeats it and is cross-checked the same way.
 
-interop_version: "0.16.0"      # equals adapter_version in adapters/inventory.yaml
+interop_version: "0.16.1"      # equals adapter_version in adapters/inventory.yaml
 contract_version: "1.1"        # docs/CONTAINER_CONTRACT.md
 
 protocol:

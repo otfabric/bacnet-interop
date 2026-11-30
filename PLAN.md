@@ -2,14 +2,17 @@
 
 ## Current state
 
-[v0.16.0](https://github.com/otfabric/bacnet-interop/releases/tag/v0.16.0)
-([RELEASE.md](RELEASE.md#v0160)): the licence texts of every upstream under
+[v0.16.1](https://github.com/otfabric/bacnet-interop/releases/tag/v0.16.1)
+([RELEASE.md](RELEASE.md#v0161)): the adapter images retry their apt and
+Maven downloads, and OT Fabric's own image (not in a release) builds against
+go-bacnet v0.13.0. No image behaviour changed.
+
+Before it: v0.16.0 added the licence texts of every upstream under
 `/licenses/` in every image, the BACpypes3 wheel pinned by its sha256, each
 release image smoke-tested on its architecture before it is pushed, a JSON
 Schema for `adapters/inventory.yaml`, and tests that decode the Worldiety
-device's answers with Worldiety's own client. No image behaviour changed.
-
-Before it: v0.15.0 added the image of OT Fabric's own stack, go-bacnet (not
+device's answers with Worldiety's own client, and
+v0.15.0 added the image of OT Fabric's own stack, go-bacnet (not
 a reference, not in a release; [own/go-bacnet/README.md](own/go-bacnet/README.md)),
 v0.14.0 the peers ulbios, legacy BACpypes and bacnet-js, v0.13.0 cB-Sigma and
 v0.12.0 client mode (container contract 1.1). A release has eleven images:
