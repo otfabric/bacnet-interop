@@ -33,6 +33,21 @@ Tags are immutable. A fix is a new version.
 
 ---
 
+## v0.16.1
+
+**Date:** 2026-11-30
+**Previous release:** v0.16.0
+
+A build and dependency release. The adapter code, the upstream pins, the fixtures, the scenario files, the expected differences and the container contract (1.1) are unchanged, and so is the behaviour of the images.
+
+### Changed
+
+- **Image builds retry their downloads** (#24): `adapters/apt.conf`, copied before every `apt-get` in the adapter images, sets `Acquire::Retries 5` and a 30 s timeout on a stalled connection (was 120 s); the BACnet4J build retries each Maven Central download (5 attempts). The dissector workflow installs tshark with the same options, retries the install three times and runs on ubuntu-24.04: tshark 4.6.4 of Ubuntu 26.04 reports the valid `service-you-are` vector as malformed, while 4.2.2 and 4.6.9 decode it.
+- **own/go-bacnet** (`bacnet-interop-otfabric`, not part of a release): go.mod requires go-bacnet v0.13.0 (was v0.10.0), the version the Own stack workflow builds as the latest release; the adapter's sources are unchanged and vet and test against it. go-bacnet v0.13.0 (engineering policy 1.7) adds decision points and security facts the image does not set, so its device still answers every client; a hook or object that ends its goroutine no longer stops a request worker, DeviceCommunicationControl and ReinitializeDevice passwords (`BACNET_DCC_PASSWORD`) are compared as SHA-256 digests in constant time, and the client's handlers run guarded. The image's PrivateTransfer hook returns no error, so `cpt.vendor999` is still acknowledged (v0.13.0 changes only the answer to a hook that fails).
+- The version in the documents and `adapters/inventory.yaml` is 0.16.1.
+
+---
+
 ## v0.16.0
 
 **Date:** 2026-11-16
