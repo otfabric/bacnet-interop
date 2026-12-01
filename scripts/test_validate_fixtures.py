@@ -23,7 +23,7 @@ class Loader(unittest.TestCase):
     def test_the_inventory(self):
         doc = vf.load_inventory(inventory())
         self.assertEqual(doc["schema_version"], "1")
-        self.assertEqual(len(doc["adapters"]), 11)
+        self.assertEqual(len(doc["adapters"]), 12)
         stack = doc["adapters"][0]
         self.assertEqual(stack["id"], "bacnet-stack")
         self.assertEqual(stack["capabilities"]["read_property"], "native")

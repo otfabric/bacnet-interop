@@ -48,7 +48,7 @@ jobs:
         env:
           PLATFORM: linux/amd64
 
-      - name: Smoke-test adapters (including bip-router and bacnet-stack-router)
+      - name: Smoke-test adapters (including bip-router, bacnet-stack-router and bacnet-stack-sc)
         run: make smoke
         env:
           BACNET_STACK_IMAGE: bacnet-interop-bacnet-stack:local
@@ -64,6 +64,7 @@ jobs:
           BIP_ROUTER_REQUIRED: "1"
           BACNET_STACK_ROUTER_IMAGE: bacnet-interop-bacnet-stack-router:local
           BACNET_STACK_ROUTER_REQUIRED: "1"
+          BACNET_STACK_SC_IMAGE: bacnet-interop-bacnet-stack-sc:local
 
       - name: Client mode against the bacnet-stack device (server-baseline-v1)
         run: make client-matrix CLIENT_MATRIX_FLAGS=--all-devices
@@ -111,6 +112,7 @@ jobs:
             echo "bacnet-js          : $(grep -E '^ARG BACNETJS_VERSION=' adapters/bacnet-js/Dockerfile | cut -d= -f2-)"
             echo "bip-router         : topology-router-v1"
             echo "bacnet-stack-router: $(grep -E 'BACNET_STACK_(SHA|VERSION|REF)=' adapters/bacnet-stack-router/Dockerfile | head -1 | cut -d= -f2- || echo unset)"
+            echo "bacnet-stack-sc    : $(grep -E 'BACNET_STACK_(SHA|VERSION|REF)=' adapters/bacnet-stack-sc/Dockerfile | head -1 | cut -d= -f2- || echo unset), libwebsockets $(grep -E '^ARG LIBWEBSOCKETS_SHA=' adapters/bacnet-stack-sc/Dockerfile | cut -d= -f2-)"
           } | tee build-provenance.txt
 
       - name: Upload provenance

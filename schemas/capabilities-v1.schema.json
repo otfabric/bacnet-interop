@@ -64,7 +64,7 @@
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "enum": ["device", "client", "sim"] }
+          "items": { "enum": ["device", "client", "sim", "hub"] }
         },
         "evidence": { "$ref": "#/$defs/cells" },
         "capabilities": { "$ref": "#/$defs/cells" },

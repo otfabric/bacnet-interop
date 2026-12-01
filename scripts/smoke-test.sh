@@ -18,7 +18,7 @@
 #
 # Env:
 #   SMOKE_ONLY     comma list: bacnet-stack,bacpypes3,bacnet4j,worldiety,sysiobacnet,cbsigma,ulbios,bacpypes,
-#                  bacnet-js,bip-router,bacnet-stack-router
+#                  bacnet-js,bip-router,bacnet-stack-router,bacnet-stack-sc
 #                  (empty = all present images; missing peers fail unless filtered)
 #   SMOKE_WHOIS    1 (default) run directed Who-Is→I-Am probe on default-mode peers
 #                  0 skip protocol probe
@@ -47,6 +47,8 @@ ULBIOS_IMAGE="${ULBIOS_IMAGE:-bacnet-interop-ulbios:local}"
 BACNET_JS_IMAGE="${BACNET_JS_IMAGE:-bacnet-interop-bacnet-js:local}"
 BIP_ROUTER_IMAGE="${BIP_ROUTER_IMAGE:-bacnet-interop-bip-router:local}"
 BACNET_STACK_ROUTER_IMAGE="${BACNET_STACK_ROUTER_IMAGE:-bacnet-interop-bacnet-stack-router:local}"
+# BACnet/SC (TCP, certificates): its own self-test, scripts/sc-smoke.sh.
+BACNET_STACK_SC_IMAGE="${BACNET_STACK_SC_IMAGE:-bacnet-interop-bacnet-stack-sc:local}"
 SMOKE_ONLY="${SMOKE_ONLY:-}"
 SMOKE_WHOIS="${SMOKE_WHOIS:-1}"
 
@@ -433,6 +435,14 @@ if want_adapter bip-router; then
         result not-tested "the image is absent"
     fi
 fi
+if want_adapter bacnet-stack-sc; then
+    at image.present "" bacnet-stack-sc
+    if image_exists "$BACNET_STACK_SC_IMAGE"; then
+        pass "image present: ${BACNET_STACK_SC_IMAGE}"
+    else
+        fail "image missing: ${BACNET_STACK_SC_IMAGE}"
+    fi
+fi
 if want_adapter bacnet-stack-router; then
     at image.present "" bacnet-stack-router
     if image_exists "$BACNET_STACK_ROUTER_IMAGE"; then
@@ -687,6 +697,20 @@ if want_adapter bacnet-stack-router && image_exists "$BACNET_STACK_ROUTER_IMAGE"
     check_ready_event "bacnet-stack-router" "$ready" "bacnet-stack-router" "topology-router-v1"
 elif [ -z "$SMOKE_ONLY" ] && ! image_exists "$BACNET_STACK_ROUTER_IMAGE" && [ "${BACNET_STACK_ROUTER_REQUIRED:-}" = "" ]; then
     info "bacnet-stack-router image absent; skipping native router smoke (build with make build-bacnet-stack-router)"
+fi
+
+# BACnet/SC: hub and device ready over TLS with a throwaway PKI. Its results
+# go to the same REPORT_DIR as a results file of its own.
+if want_adapter bacnet-stack-sc && image_exists "$BACNET_STACK_SC_IMAGE"; then
+    ADAPTER=bacnet-stack-sc
+    info ""
+    info "=== bacnet-stack-sc ==="
+    at sc.self-test "" bacnet-stack-sc
+    if BACNET_STACK_SC_IMAGE="$BACNET_STACK_SC_IMAGE" "${SCRIPT_DIR}/sc-smoke.sh"; then
+        pass "bacnet-stack-sc self-test (scripts/sc-smoke.sh)"
+    else
+        fail "bacnet-stack-sc self-test (scripts/sc-smoke.sh)"
+    fi
 fi
 
 # Images outside the reference set, named by ADAPTER_IMAGE_<adapter>

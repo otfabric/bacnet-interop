@@ -33,6 +33,7 @@ DIGEST_ENV = {
     "bacnet-js": "BACNETJS_DIGEST",
     "bip-router": "BIP_DIGEST",
     "bacnet-stack-router": "STACK_ROUTER_DIGEST",
+    "bacnet-stack-sc": "STACK_SC_DIGEST",
 }
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 
