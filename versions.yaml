@@ -14,8 +14,8 @@
 # (with go.sum) pins ulbios/bacnet by commit as a Go pseudo-version; the
 # Dockerfile ARG ULBIOS_COMMIT repeats it and is cross-checked the same way.
 
-interop_version: "0.16.1"      # equals adapter_version in adapters/inventory.yaml
-contract_version: "1.1"        # docs/CONTAINER_CONTRACT.md
+interop_version: "0.17.0"      # equals adapter_version in adapters/inventory.yaml
+contract_version: "1.2"        # docs/CONTAINER_CONTRACT.md
 
 protocol:
   name: "BACnet/IP"
@@ -173,6 +173,28 @@ implementations:
     published: true
     pinned_in:
       - adapters/inventory.yaml
+  bacnet-stack-sc:
+    upstream: "bacnet-stack apps/sc-hub and apps/server (BACDL=bsc)"
+    repository: "https://github.com/bacnet-stack/bacnet-stack"
+    version: "1.7.0"
+    revision: "03acade70f4586b4f9aacd77c13d63f6192a021c"
+    license: "GPL-2.0-or-later WITH GCC-exception-2.0"   # per-file; apps/sc-hub/main.c is MIT
+    license_texts: "licenses/bacnet-stack"               # license/ is the same at 1.6.1 and 1.7.0
+    roles: [hub, device]
+    published: true
+    pinned_in:
+      - adapters/bacnet-stack-sc/Dockerfile
+  libwebsockets:
+    upstream: "libwebsockets (the WebSocket and TLS layer of bacnet-stack-sc, LWS_MAX_SMP=32)"
+    repository: "https://github.com/warmcat/libwebsockets"
+    version: "4.3.10"
+    revision: "2288cf200bc1c28680765bd4f07e437356106c2d"
+    license: "MIT"                                       # LICENSE names the files under other permissive licences
+    license_texts: "licenses/libwebsockets"
+    roles: [library]
+    published: true
+    pinned_in:
+      - adapters/bacnet-stack-sc/Dockerfile
 
 base_images:
   debian: "docker.io/library/debian:bookworm-slim@sha256:7b140f374b289a7c2befc338f42ebe6441b7ea838a042bbd5acbfca6ec875818"

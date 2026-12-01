@@ -16,7 +16,7 @@ asserted (unit tests, fuzz seeds, and `-tags=interop` scenarios).
 | `manifest.json` | Authoritative index of **codec** goldens |
 | `codec/` | Wire vectors for codec tests (mostly hand-written; see "Independence of codec vectors") |
 | `device/` | Live adapter device models (`device-baseline-v1`…`v9`) |
-| `topology/` | Router/topology fixtures |
+| `topology/` | Router/topology fixtures; `topology-sc-v1` is the BACnet/SC hub and node topology of `bacnet-stack-sc` |
 | `bbmd/` | BBMD management fixtures |
 
 ## Device fixture generations

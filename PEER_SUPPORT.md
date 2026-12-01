@@ -4,7 +4,7 @@ Which independent BACnet stacks can execute which scenarios with the adapter
 images of this repository. Assertions and pass/fail decisions live in
 [`go-bacnet`](https://github.com/otfabric/go-bacnet) (`INTEROP.md`, `interop/`).
 
-**Published images:** [v0.16.1](https://github.com/otfabric/bacnet-interop/releases/tag/v0.16.1)
+**Published images:** [v0.17.0](https://github.com/otfabric/bacnet-interop/releases/tag/v0.17.0)
 · default device fixture: `device-baseline-v2`
 
 Cells marked ¹ are new in 0.10.0; everything else also holds for the v0.9.0
@@ -43,6 +43,7 @@ and is.
 | Legacy BACpypes (`bacpypes`) | PyPI `bacpypes` 0.19.0 | Python | Device (+ BBMD) and client; the asyncore predecessor of BACpypes3 (new in 0.14.0, [below](#legacy-bacpypes-bacpypes)) |
 | bacnet-js | npm `@bacnet-js/client` 3.3.2 (`43fbd922`) | TypeScript (Node.js) | Device oracle and client (new in 0.14.0, [below](#bacnet-js-bacnet-js)) |
 | bip-router | topology-router-v1 | Python | Dual-homed BIP↔BIP topology aid |
+| bacnet-stack-sc | bacnet-stack 1.7.0 `apps/sc-hub` and `apps/server`, libwebsockets 4.3.10 | C | BACnet/SC hub function and node (new in 0.17.0, [below](#bacnetsc)) |
 
 > **Worldiety:** supplies the native BACnet/IP, NPDU and APDU runtime. The
 > adapter supplies the fixture object model and the application-service
@@ -407,6 +408,30 @@ is not asserted for System.IO.BACnet (it produced no I-Am; not investigated).
   `BACNET_DEVICE_ADDRESS`. Behind a router it addresses its replies to the
   requester's network through the router, and answers a routed global Who-Is
   with a unicast I-Am (SNET/SADR, no DNET).
+
+## BACnet/SC
+
+`bacnet-stack-sc` (new in 0.17.0) runs upstream bacnet-stack 1.7.0 built for
+the BACnet/SC datalink: `hub` is `apps/sc-hub`, a hub function on TCP 4443;
+`device` is `apps/server`, a device whose hub connector connects to the hub
+the consumer names. The consumer issues the certificates and runs the
+scenarios of [`topology-sc-v1`](fixtures/topology/topology-sc-v1.json).
+
+| Capability | bacnet-stack-sc |
+|---|:---:|
+| Hub function (accepts nodes, forwards unicast and broadcast) | not exercised |
+| Hub connector (connects to a consumer's hub) | not exercised |
+| Who-Is / I-Am and ReadProperty over BACnet/SC (device role) | not exercised |
+| Refuses a TLS client of another CA, or without a certificate | not exercised |
+| Direct connections | ○ |
+| BACnet/SC properties of the Network Port object | ○ |
+
+No consumer test runs against the image yet, so no cell claims more than
+`scripts/sc-smoke.sh` shows: the hub listens, and the device connects to it
+(the upstream reports its hub connection). Observed while the image was built
+([its README](adapters/bacnet-stack-sc/README.md)): the upstream's client offers ALPN as one entry,
+`"h2;http/1.1"`, which a hub that negotiates ALPN refuses; the device checks
+the hub's host name against the certificate.
 
 ## Known peer behaviour
 

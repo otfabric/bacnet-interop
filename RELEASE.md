@@ -33,6 +33,29 @@ Tags are immutable. A fix is a new version.
 
 ---
 
+## v0.17.0
+
+**Date:** 2026-12-01
+**Previous release:** v0.16.1
+
+The first BACnet/SC (Annex AB) peer: upstream bacnet-stack 1.7.0 as a hub function and as a node, in a new image. The BACnet/IP images, their pins and fixtures are unchanged, and so is their behaviour.
+
+### Added
+
+- **`bacnet-interop-bacnet-stack-sc`** ([adapters/bacnet-stack-sc/README.md](adapters/bacnet-stack-sc/README.md)): bacnet-stack 1.7.0 (`03acade`) `apps/sc-hub` and `apps/server` built unpatched with `BACDL=bsc`, linked with libwebsockets v4.3.10 (`2288cf2`, `LWS_MAX_SMP=32`). The role is the first argument: `hub` listens on TCP 4443; `device` connects to `BACNET_SC_PRIMARY_HUB_URI`. The consumer's certificates are mounted at `/certs`; the image ships none and never enables the upstream's self-signed mode. The ready event follows the listening port (hub) or the upstream's report of its hub connection (device).
+- [`fixtures/topology/topology-sc-v1.json`](fixtures/topology/topology-sc-v1.json): the certificate layout, the roles and three consumer scenarios (a consumer node on the image's hub, the image's device on a consumer hub, TLS refusals).
+- `scripts/sc-smoke.sh`, run by `make smoke` and the release workflow on each architecture: issues a throwaway P-256 PKI, starts the hub and a device connected to it, and checks the ready events, the usage error (exit 2) and the licence texts.
+- `licenses/libwebsockets/` and the libwebsockets entry of `versions.yaml` and THIRD_PARTY_NOTICES.md.
+
+### Changed
+
+- Container contract 1.2 ([docs/CONTAINER_CONTRACT.md](docs/CONTAINER_CONTRACT.md)): the BACnet/SC image listens on TCP 4443 and its ready event has `role`, `device_instance`, `libwebsockets_version` and, for a device, `hub`. Everything in 1.1 is unchanged.
+- `schemas/capabilities-v1.schema.json` accepts the role `hub`; `adapters/inventory.yaml` lists the image with the capabilities `sc_hub_function`, `sc_hub_connector`, `sc_mutual_tls`, `sc_direct_connect` and `sc_network_port_object`.
+- [PEER_SUPPORT.md](PEER_SUPPORT.md#bacnetsc) lists the BACnet/SC capabilities as not exercised until a consumer test runs against the image.
+- The version in the documents and `adapters/inventory.yaml` is 0.17.0.
+
+---
+
 ## v0.16.1
 
 **Date:** 2026-11-30

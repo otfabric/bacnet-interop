@@ -230,6 +230,13 @@ jobs:
               topology \
               'BACNET_STACK_(SHA|VERSION|REF)='
           fi
+          if [ -f adapters/bacnet-stack-sc/Dockerfile ]; then
+            add_adapter bacnet-stack-sc \
+              adapters/bacnet-stack-sc/Dockerfile \
+              ghcr.io/otfabric/bacnet-interop-bacnet-stack-sc \
+              peer \
+              'BACNET_STACK_(SHA|VERSION|REF)='
+          fi
 
           echo "adapters=${adapters}" >> "$GITHUB_OUTPUT"
           if [ "$adapters" = '[]' ]; then
@@ -344,6 +351,7 @@ jobs:
       bacnet-js-digest: ${{ steps.collect.outputs.bacnet-js-digest }}
       bip-router-digest: ${{ steps.collect.outputs.bip-router-digest }}
       bacnet-stack-router-digest: ${{ steps.collect.outputs.bacnet-stack-router-digest }}
+      bacnet-stack-sc-digest: ${{ steps.collect.outputs.bacnet-stack-sc-digest }}
     env:
       TAG: ${{ needs.version.outputs.tag }}
     steps:
@@ -501,6 +509,18 @@ jobs:
             type=semver,pattern={{major}},value=${{ needs.version.outputs.tag }}
             type=raw,value=latest,enable={{is_default_branch}}
 
+      - name: Metadata — bacnet-stack-sc
+        if: hashFiles('adapters/bacnet-stack-sc/Dockerfile') != ''
+        id: meta-bacnet-stack-sc
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/otfabric/bacnet-interop-bacnet-stack-sc
+          tags: |
+            type=semver,pattern={{version}},value=${{ needs.version.outputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.version.outputs.tag }}
+            type=semver,pattern={{major}},value=${{ needs.version.outputs.tag }}
+            type=raw,value=latest,enable={{is_default_branch}}
+
       - name: Merge multi-arch manifests
         if: needs.prepare.outputs.has_adapters == 'true'
         id: collect
@@ -517,6 +537,7 @@ jobs:
           META_BACNETJS: ${{ steps.meta-bacnet-js.outputs.tags }}
           META_BIP: ${{ steps.meta-bip-router.outputs.tags }}
           META_STACK_ROUTER: ${{ steps.meta-bacnet-stack-router.outputs.tags }}
+          META_STACK_SC: ${{ steps.meta-bacnet-stack-sc.outputs.tags }}
         run: |
           set -euo pipefail
 
@@ -533,6 +554,7 @@ jobs:
               bacnet-js)    printf '%s' "$META_BACNETJS" ;;
               bip-router)   printf '%s' "$META_BIP" ;;
               bacnet-stack-router) printf '%s' "$META_STACK_ROUTER" ;;
+              bacnet-stack-sc) printf '%s' "$META_STACK_SC" ;;
               *)            return 1 ;;
             esac
           }
@@ -590,6 +612,7 @@ jobs:
           BACNETJS_DIGEST: ${{ steps.collect.outputs.bacnet-js-digest }}
           BIP_DIGEST: ${{ steps.collect.outputs.bip-router-digest }}
           STACK_ROUTER_DIGEST: ${{ steps.collect.outputs.bacnet-stack-router-digest }}
+          STACK_SC_DIGEST: ${{ steps.collect.outputs.bacnet-stack-sc-digest }}
         run: |
           set -euo pipefail
           # Fails, and writes nothing, when an adapter of adapters/inventory.yaml
@@ -617,6 +640,7 @@ jobs:
           BACNETJS_DIGEST: ${{ steps.collect.outputs.bacnet-js-digest }}
           BIP_DIGEST: ${{ steps.collect.outputs.bip-router-digest }}
           STACK_ROUTER_DIGEST: ${{ steps.collect.outputs.bacnet-stack-router-digest }}
+          STACK_SC_DIGEST: ${{ steps.collect.outputs.bacnet-stack-sc-digest }}
         run: |
           set -euo pipefail
           registry=ghcr.io/otfabric
@@ -633,13 +657,14 @@ jobs:
             "bacnet-js|${BACNETJS_DIGEST}|BACNETJS_IMAGE"
             "bip-router|${BIP_DIGEST}|BIP_ROUTER_IMAGE"
             "bacnet-stack-router|${STACK_ROUTER_DIGEST}|BACNET_STACK_ROUTER_IMAGE"
+            "bacnet-stack-sc|${STACK_SC_DIGEST}|BACNET_STACK_SC_IMAGE"
           )
           {
             scripts/release-notes.sh "${TAG}"
             echo
             echo "## Adapter images"
             echo
-            echo "BACnet/IP peer images for interoperability tests."
+            echo "BACnet/IP peer images for interoperability tests, and one BACnet/SC peer image (\`bacnet-stack-sc\`)."
             echo "Multi-arch manifests (\`linux/amd64\`, \`linux/arm64\`) built on native runners (no QEMU)."
             echo
             echo "| Image | Digest |"
@@ -649,7 +674,7 @@ jobs:
               echo "| \`${registry}/bacnet-interop-${name}:${VERSION}\` | \`${digest}\` |"
             done
             echo
-            echo "\`bip-router\` is a topology aid (not a peer oracle). \`bacnet-stack-router\` is upstream bacnet-stack \`apps/router\` (a native router, not a device). Worldiety is the fourth peer oracle, System.IO.BACnet (\`sysiobacnet\`) the fifth, cB-Sigma (\`cbsigma\`, device role and simulator) the sixth, ulbios/bacnet (\`ulbios\`, device and client mode) the seventh, legacy BACpypes (\`bacpypes\`, PyPI bacpypes 0.x, not BACpypes3) the eighth, bacnet-js (\`bacnet-js\`, @bacnet-js/client, device and client mode) the ninth."
+            echo "\`bip-router\` is a topology aid (not a peer oracle). \`bacnet-stack-router\` is upstream bacnet-stack \`apps/router\` (a native router, not a device). Worldiety is the fourth peer oracle, System.IO.BACnet (\`sysiobacnet\`) the fifth, cB-Sigma (\`cbsigma\`, device role and simulator) the sixth, ulbios/bacnet (\`ulbios\`, device and client mode) the seventh, legacy BACpypes (\`bacpypes\`, PyPI bacpypes 0.x, not BACpypes3) the eighth, bacnet-js (\`bacnet-js\`, @bacnet-js/client, device and client mode) the ninth. \`bacnet-stack-sc\` is upstream bacnet-stack built for BACnet/SC (hub and device roles, the consumer's certificates)."
             echo
             echo "## Pinning in consumer repositories"
             echo

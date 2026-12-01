@@ -3,7 +3,7 @@
 # Assertions live in the consumers' interop suites; this file documents peer pins and evidence types.
 
 schema_version: "1"
-adapter_version: "0.16.1"
+adapter_version: "0.17.0"
 fixture: device-baseline-v2
 fixture_frozen: device-baseline-v1
 # Fixtures shipped by one adapter only (selected with DEVICE_FIXTURE_FILE / FIXTURE).
@@ -566,3 +566,21 @@ adapters:
       hop_count_decrement: unsupported  # apps/router forwards the hop count unchanged
       reject_message_to_network: unsupported  # unknown DNET triggers Who-Is-Router, no Reject
       bbmd_foreign_device: unsupported
+
+  - id: bacnet-stack-sc
+    image: ghcr.io/otfabric/bacnet-interop-bacnet-stack-sc
+    upstream: bacnet-stack  # apps/sc-hub and apps/server built with BACDL=bsc, unpatched, over libwebsockets v4.3.10
+    upstream_version: "1.7.0"
+    upstream_commit: "03acade70f4586b4f9aacd77c13d63f6192a021c (tag bacnet-stack-1.7.0)"
+    role: peer-oracle
+    since: "0.17.0"
+    roles: [hub, device]  # the first argument; the consumer's certificates at /certs (fixtures/topology/topology-sc-v1.json)
+    capabilities:
+      sc_hub_function: native  # apps/sc-hub: accepts nodes and forwards among them
+      sc_hub_connector: native  # apps/server: one primary hub (failover the same URI unless set)
+      sc_mutual_tls: native  # both sides present an operational certificate signed by the issuer in /certs
+      sc_direct_connect: unsupported  # built in, not enabled by the adapter
+      sc_network_port_object: unsupported  # not exercised: the device role is configured from the environment
+      who_is_i_am: native  # device role over BACnet/SC
+      read_property: native  # device role over BACnet/SC
+

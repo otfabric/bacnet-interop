@@ -1,0 +1,63 @@
+{
+  "fixture": "topology-sc-v1",
+  "description": "BACnet/SC (Annex AB) topology of the bacnet-stack-sc image: a hub function and a device node, with the consumer's certificates. The consumer runs the scenarios; the image only starts the upstream apps.",
+  "transport": "BACnet/SC over secure WebSocket (TLS 1.3 expected, mutual authentication)",
+  "port": 4443,
+  "certificates": {
+    "mount": "/certs",
+    "files": {
+      "ca.pem": "the issuer certificate (one CA, PEM)",
+      "cert.pem": "the operational certificate, signed directly by ca.pem (PEM)",
+      "key.pem": "the operational certificate's private key (PEM)"
+    },
+    "notes": [
+      "Issued by the consumer per run; the image ships no certificate and never enables the upstream's self-signed mode.",
+      "The upstream checks the host name of the hub it connects to: a hub certificate names the host in the URI as a subjectAltName."
+    ]
+  },
+  "roles": {
+    "hub": {
+      "upstream_app": "apps/sc-hub (bacschub)",
+      "device_instance": 4194001,
+      "listens": "0.0.0.0:4443, any path, subprotocol hub.bsc.bacnet.org"
+    },
+    "device": {
+      "upstream_app": "apps/server (bacserv)",
+      "device_instance": 4194002,
+      "object_name": "SimpleServer",
+      "connects_to": "BACNET_SC_PRIMARY_HUB_URI (BACNET_SC_FAILOVER_HUB_URI defaults to it)"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "sc.node-to-peer-hub",
+      "set_up": "the image as hub; the image as device on that hub; two consumer nodes on that hub",
+      "checks": [
+        "both consumer nodes are connected (Connect-Accept received)",
+        "a consumer client on one node discovers (Who-Is broadcast, I-Am) and reads Object_Name of a consumer server on the other node through the hub",
+        "the consumer client discovers and reads Object_Name of the device (4194002) through the hub"
+      ]
+    },
+    {
+      "id": "sc.peer-device-to-consumer-hub",
+      "set_up": "a consumer hub function; the image as device connected to it; a consumer node on the same hub",
+      "checks": [
+        "the device is connected to the consumer hub (its ready event; the hub's admission)",
+        "a consumer client discovers and reads Object_Name of the device through the consumer hub"
+      ]
+    },
+    {
+      "id": "sc.tls-negative",
+      "set_up": "the image as hub; a consumer hub",
+      "checks": [
+        "the hub refuses a client presenting a certificate of another CA",
+        "the hub refuses a client presenting no certificate",
+        "the consumer hub refuses the image as device presenting a certificate of another CA (the device never becomes ready)"
+      ]
+    }
+  ],
+  "notes": [
+    "The upstream's client offers the ALPN protocol list as one entry, \"h2;http/1.1\": a hub that negotiates ALPN refuses it in the handshake.",
+    "BACNET_DATALINK_DEBUG=7 is set for the device role, so that the upstream writes when its hub connection is up; the adapter's ready event follows it."
+  ]
+}
