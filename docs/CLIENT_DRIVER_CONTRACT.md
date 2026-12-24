@@ -140,7 +140,7 @@ given), `octets_base64` (AtomicReadFile), `recipients`,
 JSON Lines on stdout, like device mode. First line:
 
 ```json
-{"event":"ready","mode":"client","adapter":"bacnet-stack","version":"0.12.0","peer_version":"bacnet-stack-1.6.1","scenarios":"server-baseline-v1"}
+{"event":"ready","mode":"client","adapter":"bacnet-stack","version":"0.18.0","peer_version":"bacnet-stack-1.8.0","scenarios":"server-baseline-v1"}
 ```
 
 Then one line per scenario

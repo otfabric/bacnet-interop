@@ -68,7 +68,7 @@ class Schema(unittest.TestCase):
 
     def test_an_unknown_role_or_key_fails(self):
         for old, new in (("    role: peer-oracle\n", "    role: oracle\n"),
-                         ("    upstream_version: \"1.6.1\"\n", "    upstream_versoin: \"1.6.1\"\n"),
+                         ("    upstream_version: \"1.8.0\"\n", "    upstream_versoin: \"1.8.0\"\n"),
                          ('schema_version: "1"\n', "schema_version: 1\n")):
             with self.subTest(new=new):
                 self.assertTrue(vf.validate_inventory(Validator, inventory().replace(old, new, 1)))

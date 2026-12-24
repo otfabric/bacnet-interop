@@ -9,12 +9,12 @@
 # Peer code retains its upstream license inside the image. No library under
 # test may link against BACnet4J.
 
-ARG TEMURIN_JDK_DIGEST=sha256:723151f3fc88ca2060153ee08ab8dbbea7983d6ed6f2622fe440acf178737c94
-ARG TEMURIN_JRE_DIGEST=sha256:475d8e96b4b2bfe08999e5e854755c773af1581acdf959a4545d88f0696a2339
+ARG TEMURIN_JDK_DIGEST=sha256:163b4478e9f04b27dfa6e0c598fe27727b7bf79b75acd2638cff9d264c258735
+ARG TEMURIN_JRE_DIGEST=sha256:5a08413e590b6e5a47435cd77447bd965c76317a627dcc9b8239a43db5bde096
 
 FROM eclipse-temurin:17-jdk-jammy@${TEMURIN_JDK_DIGEST} AS build
 
-ARG BACNET4J_VERSION=6.1.1
+ARG BACNET4J_VERSION=6.1.3
 
 COPY adapters/apt.conf /etc/apt/apt.conf.d/80-otfabric
 # tmpfs /tmp: Docker Desktop's default /tmp breaks apt-key/gpgv status-fd.
@@ -36,7 +36,7 @@ RUN mvn -q -DskipTests -Dbacnet4j.version=${BACNET4J_VERSION} \
 FROM eclipse-temurin:17-jre-jammy@${TEMURIN_JRE_DIGEST} AS runtime
 
 ARG ADAPTER_VERSION=dev
-ARG BACNET4J_VERSION=6.1.1
+ARG BACNET4J_VERSION=6.1.3
 
 RUN addgroup --system --gid 10001 adapter \
     && adduser --system --uid 10001 --ingroup adapter --no-create-home adapter

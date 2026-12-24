@@ -1,15 +1,14 @@
 # bacnet-stack BACnet/SC peer
 
-Upstream [bacnet-stack](https://github.com/bacnet-stack/bacnet-stack) 1.7.0
+Upstream [bacnet-stack](https://github.com/bacnet-stack/bacnet-stack) 1.8.0
 built for the BACnet Secure Connect datalink (ASHRAE 135 Annex AB,
 `BACDL=bsc`), unpatched, linked with
 [libwebsockets](https://github.com/warmcat/libwebsockets) v4.3.10. It is an
 independent BACnet/SC hub and node for the SC tests of
 [`go-bacnet/interop`](https://github.com/otfabric/go-bacnet).
 
-This image pins bacnet-stack 1.7.0 (`03acade`), not the 1.6.1 of the
-BACnet/IP images, so `BACNET_STACK_SHA` here moves on its own. libwebsockets
-is on the v4.3-stable line that upstream's BACnet/SC workflow
+This image pins bacnet-stack 1.8.0 (`2b3179b`), like the BACnet/IP images.
+libwebsockets is on the v4.3-stable line that upstream's BACnet/SC workflow
 (`.github/workflows/bsc-tests-linux.yml` at the pin) builds against.
 
 `go-bacnet` must never link against bacnet-stack or libwebsockets. Both run
@@ -56,9 +55,10 @@ connection is up). Diagnostics go to stderr.
 
 ## What it does (observed)
 
-- The upstream refuses absolute certificate paths (`ports/posix`
-  `bacfile-posix.c`), so the app runs in the certificate directory with
-  relative names.
+- The upstream refuses absolute certificate paths, and since 1.8.0 a path
+  outside the directories of `BACNET_FILE_ALLOWED_DIRS`
+  (`src/bacnet/basic/sys/filename.c`). The app runs in the parent of the
+  certificate directory, with that directory as the only one allowed.
 - The device checks the host name of the hub it connects to: the hub's
   certificate names the host of the URI as a subjectAltName, or the device
   never connects.
@@ -73,8 +73,8 @@ connection is up). Diagnostics go to stderr.
 One JSON line on stdout:
 
 ```json
-{"event":"ready","adapter":"bacnet-stack-sc","version":"0.17.0","fixture":"topology-sc-v1","role":"hub","peer_version":"bacnet-stack-1.7.0","libwebsockets_version":"v4.3.10","address":"0.0.0.0:4443","device_instance":4194001}
-{"event":"ready","adapter":"bacnet-stack-sc","version":"0.17.0","fixture":"topology-sc-v1","role":"device","peer_version":"bacnet-stack-1.7.0","libwebsockets_version":"v4.3.10","hub":"wss://hub:4443/","device_instance":4194002}
+{"event":"ready","adapter":"bacnet-stack-sc","version":"0.18.0","fixture":"topology-sc-v1","role":"hub","peer_version":"bacnet-stack-1.8.0","libwebsockets_version":"v4.3.10","address":"0.0.0.0:4443","device_instance":4194001}
+{"event":"ready","adapter":"bacnet-stack-sc","version":"0.18.0","fixture":"topology-sc-v1","role":"device","peer_version":"bacnet-stack-1.8.0","libwebsockets_version":"v4.3.10","hub":"wss://hub:4443/","device_instance":4194002}
 ```
 
 ## Run
@@ -98,7 +98,7 @@ are in [`fixtures/topology/topology-sc-v1.json`](../../fixtures/topology/topolog
 | Path | Purpose |
 |---|---|
 | `Dockerfile` | Builds libwebsockets (`LWS_MAX_SMP=32`) and upstream `apps/sc-hub` and `apps/server` with `BACDL=bsc` at the pinned SHAs; minimal runtime |
-| `run_sc.py` | Sets the upstream's environment, starts the app in `/certs`, emits `event=ready` |
+| `run_sc.py` | Sets the upstream's environment, starts the app in the parent of `/certs`, emits `event=ready` |
 | `entrypoint.sh` | `exec python3 run_sc.py` |
 
 ## Image

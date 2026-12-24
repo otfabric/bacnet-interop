@@ -1043,7 +1043,7 @@ public final class ClientDriver {
     // --- comparison ----------------------------------------------------------
 
     /**
-     * BACnet4J 6.1.1 decodes SubscribeCOVPropertyMultiple-Error as a CHOICE
+     * BACnet4J 6.1.3 decodes SubscribeCOVPropertyMultiple-Error as a CHOICE
      * of errorType [0] or firstFailedSubscription [1]
      * (SubscribeCovPropertyMultipleError.choiceOptions), while clause 21
      * defines a SEQUENCE of both: it reads errorType and drops the first

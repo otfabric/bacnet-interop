@@ -10,7 +10,7 @@
 # Peer code retains its upstream license inside the image. No library under
 # test may link against bacnet-stack.
 
-ARG DEBIAN_DIGEST=sha256:7b140f374b289a7c2befc338f42ebe6441b7ea838a042bbd5acbfca6ec875818
+ARG DEBIAN_DIGEST=sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 
 # ---------------------------------------------------------------------------
 # Stage 1: build upstream apps/router against pinned bacnet-stack
@@ -18,9 +18,9 @@ ARG DEBIAN_DIGEST=sha256:7b140f374b289a7c2befc338f42ebe6441b7ea838a042bbd5acbfca
 FROM debian:bookworm-slim@${DEBIAN_DIGEST} AS bacnet-stack-router-build
 
 ARG BACNET_STACK_REPO=https://github.com/bacnet-stack/bacnet-stack.git
-# Tag bacnet-stack-1.6.1 (latest official release tag)
-ARG BACNET_STACK_SHA=7a53f0a72a92de1621d30fc63703a29afe12bfaf
-ARG BACNET_STACK_VERSION=bacnet-stack-1.6.1
+# Tag bacnet-stack-1.8.0 (latest official release tag)
+ARG BACNET_STACK_SHA=2b3179bee7699482a88a0638dd4bf514213d5acc
+ARG BACNET_STACK_VERSION=bacnet-stack-1.8.0
 
 COPY adapters/apt.conf /etc/apt/apt.conf.d/80-otfabric
 # tmpfs /tmp: Docker Desktop's default /tmp breaks apt-key/gpgv status-fd.
@@ -81,7 +81,7 @@ COPY THIRD_PARTY_NOTICES.md /licenses/THIRD_PARTY_NOTICES.md
 RUN chmod 755 /usr/local/bin/entrypoint.sh /usr/local/bin/bacnet-router /usr/local/bin/run_router.py
 
 ARG ADAPTER_VERSION=dev
-ARG BACNET_STACK_VERSION=bacnet-stack-1.6.1
+ARG BACNET_STACK_VERSION=bacnet-stack-1.8.0
 ENV ADAPTER_VERSION=${ADAPTER_VERSION} \
     BACNET_IP_PORT=47808 \
     BACNET_NETWORKS=1,2 \

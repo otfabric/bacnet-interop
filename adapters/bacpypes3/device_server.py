@@ -10,8 +10,8 @@ Horizon 2 additions:
 - ReinitializeDevice → SimpleACK (no process restart)
 - Optional UnconfirmedEventNotification emit after the first ReadProperty when
   BACNET_EMIT_EVENT=1 (destination = request source; no fixed IPs in fixture)
-- Trend Log objects in the fixture are skipped (BACpypes3 ReadRange server is
-  NotImplementedError)
+- Trend Log objects in the fixture are skipped (the adapter seeds no records;
+  BACpypes3 has a ReadRange server since 0.1)
 """
 
 from __future__ import annotations
@@ -27,7 +27,9 @@ from pathlib import Path
 from typing import Any, Optional
 
 from bacpypes3.apdu import (
-    ComplexAckSequence,
+    AuditLogQueryACK,
+    AuditLogQueryRequest,
+    ConfirmedAuditNotificationRequest,
     ConfirmedPrivateTransferRequest,
     ConfirmedRequestSequence,
     ConfirmedTextMessageRequest,
@@ -37,9 +39,9 @@ from bacpypes3.apdu import (
     ReinitializeDeviceRequest,
     SimpleAckPDU,
     TimeSynchronizationRequest,
+    UnconfirmedAuditNotificationRequest,
     UnconfirmedEventNotificationRequest,
     UnconfirmedPrivateTransferRequest,
-    UnconfirmedRequestSequence,
     UnconfirmedTextMessageRequest,
     UTCTimeSynchronizationRequest,
     VTCloseRequest,
@@ -48,17 +50,11 @@ from bacpypes3.apdu import (
     VTOpenACK,
     VTOpenRequest,
     WriteGroupRequest,
-    WritePropertyMultipleRequest,
-    register_complex_ack_type,
     register_confirmed_request_type,
-    register_unconfirmed_request_type,
 )
 from bacpypes3.app import Application
 from bacpypes3.argparse import SimpleArgumentParser
 from bacpypes3.basetypes import (
-    AuditLogQueryParameters,
-    AuditLogQueryParametersBySource,
-    AuditLogQueryParametersByTarget,
     AuditLogRecord,
     AuditLogRecordLogDatum,
     AuditLogRecordResult,
@@ -78,11 +74,10 @@ from bacpypes3.basetypes import (
     TimeStamp,
 )
 from bacpypes3.constructeddata import Any as AnyValue
-from bacpypes3.constructeddata import Array, SequenceOf
-from bacpypes3.errors import ExecutionError
+from bacpypes3.constructeddata import SequenceOf
 from bacpypes3.local.analog import AnalogValueObjectCmd
 from bacpypes3.local.binary import BinaryValueObjectCmd
-from bacpypes3.primitivedata import Boolean, ObjectIdentifier, Real, Unsigned
+from bacpypes3.primitivedata import Boolean, Real, Unsigned
 from bacpypes3.service.device import DeviceCommunicationControlServices
 
 
@@ -94,7 +89,7 @@ PORT_DEFAULT = 47808
 class InteropApplication(Application, DeviceCommunicationControlServices):
     """Stock Application plus the upstream DeviceCommunicationControl mixin.
 
-    BACpypes3 0.0.110 ships DeviceCommunicationControlServices but does not mix
+    BACpypes3 ships DeviceCommunicationControlServices but does not mix
     it into Application. The mixin stores the state in ``self.smap``; the
     Application calls that same ApplicationServiceAccessPoint ``asap`` (it is
     the object that filters on ``dccEnableDisable``), so the name is aliased
@@ -208,16 +203,15 @@ def emit_operation(operation: str, result: str = "accepted") -> None:
 
 
 # ---------------------------------------------------------------------------
-# Evidence frames for services BACpypes3 has data types for but no APDU class.
+# Service frame of SubscribeCOVPropertyMultiple.
 #
-# BACpypes3 0.0.110 ships the Clause 21 data types
-# COVMultipleSubscriptionList, AuditNotification, AuditLogQueryParameters and
-# AuditLogRecordResult, but no service class for SubscribeCOVPropertyMultiple,
-# the audit notifications or AuditLogQuery. The classes below are the ADAPTER's
-# declaration of the service frame (the few context-tagged fields around the
-# upstream type); every structured parameter inside is decoded and encoded by
-# the upstream type. Evidence drawn from them is therefore partial: upstream
-# for the nested parameters, adapter-declared for the frame.
+# BACpypes3 has a SubscribeCOVPropertyMultipleRequest since 0.1, but declares
+# issueConfirmedNotifications as required. A cancellation leaves it out
+# (clause 13.16), so upstream cannot decode one. The class below is the
+# ADAPTER's declaration of the frame with that field optional; it replaces the
+# upstream class in the request table. The subscription list inside is decoded
+# by the upstream type. Evidence drawn from it is therefore partial: upstream
+# for the list, adapter-declared for the frame.
 # ---------------------------------------------------------------------------
 
 
@@ -236,39 +230,6 @@ class SubscribeCOVPropertyMultipleRequest(ConfirmedRequestSequence):
     lifetime = Unsigned(_context=2, _optional=True)
     maxNotificationDelay = Unsigned(_context=3, _optional=True)
     listOfCOVSubscriptionSpecifications = SequenceOf(COVMultipleSubscriptionList, _context=4)
-
-
-@register_confirmed_request_type
-class ConfirmedAuditNotificationRequest(ConfirmedRequestSequence):
-    service_choice = 32
-    _order = ("notifications",)
-    notifications = SequenceOf(AuditNotification, _context=0)
-
-
-@register_unconfirmed_request_type
-class UnconfirmedAuditNotificationRequest(UnconfirmedRequestSequence):
-    service_choice = 12
-    _order = ("notifications",)
-    notifications = SequenceOf(AuditNotification, _context=0)
-
-
-@register_confirmed_request_type
-class AuditLogQueryRequest(ConfirmedRequestSequence):
-    service_choice = 33
-    _order = ("auditLog", "queryParameters", "startAtSequenceNumber", "requestedCount")
-    auditLog = ObjectIdentifier(_context=0)
-    queryParameters = AuditLogQueryParameters(_context=1)
-    startAtSequenceNumber = Unsigned(_context=2, _optional=True)
-    requestedCount = Unsigned(_context=3)
-
-
-@register_complex_ack_type
-class AuditLogQueryACK(ComplexAckSequence):
-    service_choice = 33
-    _order = ("auditLog", "records", "noMoreItems")
-    auditLog = ObjectIdentifier(_context=0)
-    records = SequenceOf(AuditLogRecordResult, _context=1)
-    noMoreItems = Boolean(_context=2)
 
 
 def _oid(value: Any) -> Optional[dict[str, int]]:
@@ -310,7 +271,7 @@ def interop_audit_notifications(instance: int) -> list[AuditNotification]:
     """
     full = AuditNotification(
         sourceTimestamp=TimeStamp(sequenceNumber=7),
-        targetTimestamp=TimeStamp(dateTime=DateTime(date=(126, 10, 10, 6), time=(12, 30, 0, 0))),
+        targetTimestamp=TimeStamp(datetime=DateTime(date=(126, 10, 10, 6), time=(12, 30, 0, 0))),
         sourceDevice=Recipient(device=("device", instance)),
         sourceObject=("device", instance),
         operation=AuditOperation("write"),
@@ -342,7 +303,7 @@ def truthy(v: Optional[str]) -> bool:
 
 
 def install_horizon2_handlers(app: Application, fixture: dict[str, Any]) -> None:
-    """Install ReinitializeDevice, WPM, messaging sinks, and optional EventNotification emit hooks."""
+    """Install ReinitializeDevice, messaging sinks, and optional EventNotification emit hooks."""
     instance = int(fixture["device_instance"])
     emit_event = truthy(os.environ.get("BACNET_EMIT_EVENT"))
     emitted = {"done": False}
@@ -432,34 +393,6 @@ def install_horizon2_handlers(app: Application, fixture: dict[str, Any]) -> None
     app.do_ConfirmedPrivateTransferRequest = do_ConfirmedPrivateTransferRequest  # type: ignore[method-assign]
     app.do_WriteGroupRequest = do_WriteGroupRequest  # type: ignore[method-assign]
 
-    # Stock BACpypes3 raises NotImplementedError for WPM; implement via write_property.
-    async def do_WritePropertyMultipleRequest(apdu: WritePropertyMultipleRequest) -> None:
-        for spec in apdu.listOfWriteAccessSpecs or []:
-            obj = app.get_object_id(spec.objectIdentifier)
-            if not obj:
-                raise ExecutionError(errorClass="object", errorCode="unknownObject")
-            for pw in spec.listOfProperties or []:
-                property_type = obj.get_property_type(pw.propertyIdentifier)
-                array_index = pw.propertyArrayIndex
-                priority = pw.priority
-                cast_type = property_type
-                if issubclass(property_type, Array):
-                    if array_index is None:
-                        pass
-                    elif array_index == 0:
-                        cast_type = Unsigned
-                    else:
-                        cast_type = property_type._subtype
-                property_value = pw.value.cast_out(
-                    cast_type, null=(priority is not None)
-                )
-                await obj.write_property(
-                    pw.propertyIdentifier, property_value, array_index, priority
-                )
-        await app.response(SimpleAckPDU(context=apdu))
-
-    app.do_WritePropertyMultipleRequest = do_WritePropertyMultipleRequest  # type: ignore[method-assign]
-
     install_evidence_handlers(app, instance)
 
     if not emit_event:
@@ -475,13 +408,13 @@ def install_horizon2_handlers(app: Application, fixture: dict[str, Any]) -> None
         if dest is None:
             return
         emitted["done"] = True
-        # TimeStamp.as_sequenceNumber(n) is still buggy in 0.0.110 when n is not
+        # TimeStamp.as_sequenceNumber(n) is still buggy in 0.2.2 when n is not
         # None (UnboundLocalError: `now` only assigned in the None branch).
         note = UnconfirmedEventNotificationRequest(
             processIdentifier=1,
             initiatingDeviceIdentifier=("device", instance),
             eventObjectIdentifier=("analog-value", 1),
-            timeStamp=TimeStamp(sequenceNumber=1),
+            timestamp=TimeStamp(sequenceNumber=1),
             notificationClass=1,
             priority=100,
             eventType=EventType("changeOfState"),
@@ -582,7 +515,7 @@ def install_evidence_handlers(app: Application, instance: int) -> None:
 
     app.do_SubscribeCOVPropertyMultipleRequest = do_SubscribeCOVPropertyMultipleRequest  # type: ignore[attr-defined]
 
-    # --- AuditLogQuery: adapter frame, upstream parameters and records ------
+    # --- AuditLogQuery: upstream request, ACK, parameters and records -------
     async def do_AuditLogQueryRequest(apdu: AuditLogQueryRequest) -> None:
         params = apdu.queryParameters
         fields: dict[str, Any] = {
@@ -611,12 +544,11 @@ def install_evidence_handlers(app: Application, instance: int) -> None:
             }
         emit_decoded(
             "audit-log-query",
-            "adapter frame + bacpypes3.basetypes.AuditLogQueryParameters",
+            "bacpypes3.apdu.AuditLogQueryRequest",
             fields,
         )
         # Two records, encoded by the upstream AuditLogRecordResult type. The
-        # time-change alternative is left out: BACpypes3 declares it without
-        # its context tag [2].
+        # time-change alternative is left out.
         first = int(apdu.startAtSequenceNumber) if apdu.startAtSequenceNumber is not None else 100
         stamp = DateTime(date=(126, 10, 10, 6), time=(12, 30, 0, 0))
         records = [

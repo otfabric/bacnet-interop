@@ -81,11 +81,16 @@ def main(argv: list[str]) -> None:
     port = int(os.environ.get("BACNET_SC_PORT", "4443"))
     env = dict(os.environ)
     env.pop("BACNET_SC_SELFSIGNED_ENABLED", None)
-    # The upstream's File objects refuse absolute paths (ports/posix
-    # bacfile-posix.c): the app runs in the certificate directory.
-    env["BACNET_SC_ISSUER_1_CERTIFICATE_FILE"] = "ca.pem"
-    env["BACNET_SC_OPERATIONAL_CERTIFICATE_FILE"] = "cert.pem"
-    env["BACNET_SC_OPERATIONAL_CERTIFICATE_PRIVATE_KEY_FILE"] = "key.pem"
+    # The upstream's File objects refuse absolute paths, and since 1.8.0
+    # bacserv serves only files inside the relative directories of
+    # BACNET_FILE_ALLOWED_DIRS (src/bacnet/basic/sys/filename.c): the app runs
+    # in the parent of the certificate directory, and that directory is the
+    # one allowed.
+    cwd, certs_dir = os.path.split(os.path.realpath(certs))
+    env["BACNET_FILE_ALLOWED_DIRS"] = certs_dir
+    env["BACNET_SC_ISSUER_1_CERTIFICATE_FILE"] = f"{certs_dir}/ca.pem"
+    env["BACNET_SC_OPERATIONAL_CERTIFICATE_FILE"] = f"{certs_dir}/cert.pem"
+    env["BACNET_SC_OPERATIONAL_CERTIFICATE_PRIVATE_KEY_FILE"] = f"{certs_dir}/key.pem"
     for name in ("ca.pem", "cert.pem", "key.pem"):
         if not os.path.isfile(os.path.join(certs, name)):
             fail(f"{os.path.join(certs, name)} is missing (mount the consumer's certificates)")
@@ -101,7 +106,7 @@ def main(argv: list[str]) -> None:
     proc = subprocess.Popen(
         [ROLES[role], instance],
         env=env,
-        cwd=certs,
+        cwd=cwd,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,

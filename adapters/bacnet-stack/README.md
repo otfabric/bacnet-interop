@@ -2,7 +2,7 @@
 
 Containerized [bacnet-stack](https://github.com/bacnet-stack/bacnet-stack) peer for [`bacnet-interop`](../..).
 
-**Status:** fixture-driven device-server image. Pin: `bacnet-stack-1.6.1` (`BACNET_STACK_SHA` in Dockerfile).
+**Status:** fixture-driven device-server image. Pin: `bacnet-stack-1.8.0` (`BACNET_STACK_SHA` in Dockerfile).
 
 ## Role
 
@@ -54,7 +54,7 @@ Stdout carries JSON Lines. The first line is the ready event, written after
 the BACnet/IP UDP socket is bound:
 
 ```json
-{"event":"ready","adapter":"bacnet-stack","version":"0.10.0","fixture":"device-baseline-v2","address":"0.0.0.0:47808","peer_version":"bacnet-stack-1.6.1"}
+{"event":"ready","adapter":"bacnet-stack","version":"0.18.0","fixture":"device-baseline-v2","address":"0.0.0.0:47808","peer_version":"bacnet-stack-1.8.0"}
 ```
 
 After it, one `{"event":"operation","adapter":"bacnet-stack","operation":"…","result":"accepted"}`
@@ -144,7 +144,7 @@ the go-bacnet server.
 
 ## Audit evidence (decode / encode evidence, not service execution)
 
-bacnet-stack 1.6.1 ships the audit **data types** in
+bacnet-stack 1.8.0 ships the audit **data types** in
 `src/bacnet/bacaudit.c` (`bacnet_audit_log_notification_encode/_decode`,
 `bacnet_audit_log_record_encode/_decode`) but no audit **service**: there is
 no codec for the ConfirmedAuditNotification / UnconfirmedAuditNotification /
@@ -195,8 +195,8 @@ Images ship `device-baseline-v1`–`v9`. Default runtime fixture is v2
 - **v5 lifecycle:** multiple AV instances (including AV-100); Create/Delete
   handlers registered. AV `Object_Name` is not writable via CreateObject
   initial values on this stack — tests create bare then read Object_Name.
-- **v3 NC list:** Notification Class objects are always present after init
-  (instances 0 and 1 with default `MAX_NOTIFICATION_CLASSES=2`); Add/Remove
+- **v3 NC list:** Notification Class objects 0 and 1 are always present
+  (created by the adapter; the stack creates none since 1.8.0); Add/Remove
   ListElement target property `Recipient_List` (102).
 - Segmentation of ComplexACK is still limited by bacnet-stack TSM behaviour
   (oversized responses Abort with segmentation-not-supported). Reject for

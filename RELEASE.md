@@ -33,6 +33,38 @@ Tags are immutable. A fix is a new version.
 
 ---
 
+## v0.18.0
+
+**Date:** 2026-12-24
+**Previous release:** v0.17.0
+
+Every upstream pin at its newest release: bacnet-stack 1.8.0, BACpypes3 0.2.2 and BACnet4J 6.1.3. The container contract, the fixtures and the scenarios are unchanged.
+
+### Changed
+
+- **bacnet-stack 1.6.1 (device, router) and 1.7.0 (BACnet/SC) to 1.8.0** (`2b3179b`); the three images share one pin again.
+  - The stack no longer creates Notification Class objects by itself: the device adapter creates instances 0 and 1, as before.
+  - BACnet/SC: `apps/server` serves only files below `BACNET_FILE_ALLOWED_DIRS`, so `run_sc.py` starts the app in the parent of the certificate directory and allows that directory. The mounts are unchanged.
+- **BACpypes3 0.0.110 to 0.2.2** (wheel by sha256). Visible differences:
+  - WritePropertyMultiple is executed by the stack instead of the adapter, and a failure is answered with a WritePropertyMultiple-Error that names the first failed write (it was a plain Error), except for an unknown object (below).
+  - A request the stack cannot decode is answered with Reject invalid-tag, and an unknown service choice with Reject unrecognized-service; 0.0.110 did not answer either. A malformed or tokenless AuthRequest therefore gets a Reject.
+  - The client decodes the ChangeList-Error, the Error of SubscribeCOVProperty and the empty GetAlarmSummary and GetEnrollmentSummary ACKs, and sends SubscribeCOVPropertyMultiple (a cancellation stays `unsupported`). These scenarios were `known-difference` or `unsupported`.
+  - The audit services use the stack's own request classes instead of frames declared by the adapter.
+- **BACnet4J 6.1.1 to 6.1.3.** No visible difference.
+- The base images (Debian, Temurin, .NET, Go, Python) are pinned to their current digests.
+- `scripts/client-matrix.py`: the known difference `wpm.unknown-object-second` with the BACpypes3 device is now the Abort above.
+
+### Upstream defects in BACpypes3 0.2.2
+
+Not corrected in the adapter ([adapters/bacpypes3/README.md](adapters/bacpypes3/README.md#upstream-defects)):
+
+- WriteGroup: the group channel value has the wrong tags. The device drops a conforming request, so no `write-group` operation line appears, and the client reports `wg.group1` as `unsupported`. Both worked with 0.0.110.
+- WritePropertyMultiple of an unknown object: the client gets Abort application-exceeded-reply-time instead of an Error (0.17.0 answered a plain Error).
+
+Consumers that expect a WriteGroup receipt, an Error for that WritePropertyMultiple, or silence for a malformed AuthRequest from the BACpypes3 image have to change those expectations when they move their pin.
+
+---
+
 ## v0.17.0
 
 **Date:** 2026-12-01

@@ -14,7 +14,7 @@
 # (with go.sum) pins ulbios/bacnet by commit as a Go pseudo-version; the
 # Dockerfile ARG ULBIOS_COMMIT repeats it and is cross-checked the same way.
 
-interop_version: "0.17.0"      # equals adapter_version in adapters/inventory.yaml
+interop_version: "0.18.0"      # equals adapter_version in adapters/inventory.yaml
 contract_version: "1.2"        # docs/CONTAINER_CONTRACT.md
 
 protocol:
@@ -25,8 +25,8 @@ implementations:
   bacnet-stack:
     upstream: "bacnet-stack"
     repository: "https://github.com/bacnet-stack/bacnet-stack"
-    version: "1.6.1"
-    revision: "7a53f0a72a92de1621d30fc63703a29afe12bfaf"
+    version: "1.8.0"
+    revision: "2b3179bee7699482a88a0638dd4bf514213d5acc"
     license: "GPL-2.0-or-later WITH GCC-exception-2.0"   # per-file; see license/ upstream
     license_texts: "licenses/bacnet-stack"
     roles: [device, bbmd]
@@ -36,8 +36,8 @@ implementations:
   bacnet-stack-router:
     upstream: "bacnet-stack apps/router"
     repository: "https://github.com/bacnet-stack/bacnet-stack"
-    version: "1.6.1"
-    revision: "7a53f0a72a92de1621d30fc63703a29afe12bfaf"
+    version: "1.8.0"
+    revision: "2b3179bee7699482a88a0638dd4bf514213d5acc"
     license: "MIT"                                       # apps/router, adapters/bacnet-stack-router/README.md
     license_texts: "licenses/bacnet-stack"
     roles: [router]
@@ -47,9 +47,9 @@ implementations:
   bacpypes3:
     upstream: "BACpypes3"
     repository: "https://github.com/JoelBender/BACpypes3"
-    version: "0.0.110"
-    wheel_sha256: "02abc0c9e7e92d7061727898ba00204ec072f1d451a63c4e7de76015b5b14911"   # py3-none-any, the only wheel of the release
-    upstream_commit: "48beeba05712750615570afebaf904ecc778830d"   # tag v0.0.110
+    version: "0.2.2"
+    wheel_sha256: "768a221e6a042d9255e3a1c49b534efb621e2e730eda9287544d24a775c3d8bd"   # py3-none-any, the only wheel of the release
+    upstream_commit: "6c0ca93fff19ec16db62bd7b156aed0e6aa1a01f"   # tag v0.2.2
     license: "MIT"                                       # pyproject.toml license expression; no licence file upstream
     license_texts: "licenses/bacpypes3"
     roles: [device, bbmd]
@@ -73,7 +73,7 @@ implementations:
   bacnet4j:
     upstream: "BACnet4J"
     repository: "https://github.com/RadixIoT/BACnet4J"
-    version: "6.1.1"
+    version: "6.1.3"
     license: "GPL-3.0"
     license_texts: "licenses/bacnet4j"
     roles: [device, bbmd]
@@ -176,10 +176,10 @@ implementations:
   bacnet-stack-sc:
     upstream: "bacnet-stack apps/sc-hub and apps/server (BACDL=bsc)"
     repository: "https://github.com/bacnet-stack/bacnet-stack"
-    version: "1.7.0"
-    revision: "03acade70f4586b4f9aacd77c13d63f6192a021c"
+    version: "1.8.0"
+    revision: "2b3179bee7699482a88a0638dd4bf514213d5acc"
     license: "GPL-2.0-or-later WITH GCC-exception-2.0"   # per-file; apps/sc-hub/main.c is MIT
-    license_texts: "licenses/bacnet-stack"               # license/ is the same at 1.6.1 and 1.7.0
+    license_texts: "licenses/bacnet-stack"
     roles: [hub, device]
     published: true
     pinned_in:
@@ -197,15 +197,15 @@ implementations:
       - adapters/bacnet-stack-sc/Dockerfile
 
 base_images:
-  debian: "docker.io/library/debian:bookworm-slim@sha256:7b140f374b289a7c2befc338f42ebe6441b7ea838a042bbd5acbfca6ec875818"
-  temurin_jdk: "docker.io/library/eclipse-temurin:17-jdk-jammy@sha256:723151f3fc88ca2060153ee08ab8dbbea7983d6ed6f2622fe440acf178737c94"
-  temurin_jre: "docker.io/library/eclipse-temurin:17-jre-jammy@sha256:475d8e96b4b2bfe08999e5e854755c773af1581acdf959a4545d88f0696a2339"
-  dotnet_sdk: "mcr.microsoft.com/dotnet/sdk:10.0@sha256:e70cdb7f80b0348f5cb85f19a8f670fca061f033d57eed12fa003d58b0e06317"
-  dotnet_runtime: "mcr.microsoft.com/dotnet/runtime:10.0@sha256:b89586dc17781f25531909993658aa8161205ae38b8cec8847df4a8221a403d5"
-  golang: "docker.io/library/golang:1.26-bookworm@sha256:23ce71337b726608afb1bc00986e630a05034a87a87ea1fc2cd1ae5cf33387eb"
+  debian: "docker.io/library/debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c"
+  temurin_jdk: "docker.io/library/eclipse-temurin:17-jdk-jammy@sha256:163b4478e9f04b27dfa6e0c598fe27727b7bf79b75acd2638cff9d264c258735"
+  temurin_jre: "docker.io/library/eclipse-temurin:17-jre-jammy@sha256:5a08413e590b6e5a47435cd77447bd965c76317a627dcc9b8239a43db5bde096"
+  dotnet_sdk: "mcr.microsoft.com/dotnet/sdk:10.0@sha256:5545bf4f5f5188257bfb050ddc66001bb2307f92d198d637108ffd9e397ec644"
+  dotnet_runtime: "mcr.microsoft.com/dotnet/runtime:10.0@sha256:a921e28c1c1794f6e3fc014c9c9baa0488705f7e1f2d7aa7502c5497b73f814b"
+  golang: "docker.io/library/golang:1.26-bookworm@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0"
   node: "docker.io/library/node:24.22.2-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9"   # bacnet-js
-  golang_1_27: "docker.io/library/golang:1.27.2-trixie@sha256:e58d6f83b3416618d8bcac2b3dde1b7f7e3c4a77d25e88637f8bbae81536c48d"   # cbsigma (the modules need Go 1.27.1)
-  python_slim: "docker.io/library/python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b"   # the results validator in .github/workflows/ci.yml
+  golang_1_27: "docker.io/library/golang:1.27.2-trixie@sha256:47667934874913a449b96faa7ef4777fa285d9ec29126ee80ed61c45b7cccf0e"   # cbsigma (the modules need Go 1.27.1)
+  python_slim: "docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76"   # the results validator in .github/workflows/ci.yml
 
 # The image of go-bacnet, our own stack (own/go-bacnet/README.md). Not a
 # reference: not in a harness release, not in manifest.json, not pinned here.

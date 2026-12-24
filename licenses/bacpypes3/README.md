@@ -1,8 +1,8 @@
 # BACpypes3 licence
 
-BACpypes3 0.0.110 (PyPI `bacpypes3`, tag `v0.0.110` of
+BACpypes3 0.2.2 (PyPI `bacpypes3`, tag `v0.2.2` of
 https://github.com/JoelBender/BACpypes3, commit
-`48beeba05712750615570afebaf904ecc778830d`) declares `license = "MIT"` in its
+`6c0ca93fff19ec16db62bd7b156aed0e6aa1a01f`) declares `license = "MIT"` in its
 `pyproject.toml`, with Joel Bender as author. Its source tree at that commit
 contains no licence file, so there is no upstream text to copy.
 

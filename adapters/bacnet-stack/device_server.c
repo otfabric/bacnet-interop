@@ -128,7 +128,7 @@ static object_functions_t Interop_Object_Table[] = {
         NULL, NULL, NULL, NULL, bacfile_create, bacfile_delete, NULL,
         BACfile_Writable_Property_List },
 #if defined(INTRINSIC_REPORTING)
-    /* NC instances 0..MAX_NOTIFICATION_CLASSES-1 after Notification_Class_Init.
+    /* NC instances 0 and 1, created in main().
      * Recipient_List supports AddListElement / RemoveListElement. */
     { OBJECT_NOTIFICATION_CLASS, Notification_Class_Init,
         Notification_Class_Count, Notification_Class_Index_To_Instance,
@@ -167,7 +167,7 @@ static void on_signal(int signo)
 }
 
 #if defined(INTRINSIC_REPORTING)
-/* bacnet-stack 1.6.1 declares Analog_Value_*_Set helpers but does not
+/* bacnet-stack 1.8.0 declares Analog_Value_*_Set helpers but does not
  * implement them; configure intrinsic reporting through WriteProperty. */
 static bool av_wp(
     uint32_t instance, BACNET_PROPERTY_ID prop, uint8_t *apdu, int apdu_len)
@@ -608,7 +608,7 @@ static void Init_Service_Handlers(void)
 #endif
 
     /* Messaging / time / group (device-baseline-v6). TextMessage and
-     * ConfirmedPrivateTransfer are unsupported-upstream at bacnet-stack 1.6.1. */
+     * ConfirmedPrivateTransfer are unsupported-upstream at bacnet-stack 1.8.0. */
     apdu_set_unconfirmed_handler(
         SERVICE_UNCONFIRMED_TIME_SYNCHRONIZATION, handler_timesync);
     apdu_set_unconfirmed_handler(
@@ -900,6 +900,17 @@ int main(int argc, char *argv[])
 
     /* Posix file I/O callbacks for AtomicRead/WriteFile. */
     bacfile_posix_init();
+
+#if defined(INTRINSIC_REPORTING)
+    /* Since 1.8.0 Notification_Class_Init creates no objects. */
+    for (i = 0; i < 2; i++) {
+        if (Notification_Class_Create((uint32_t)i) != (uint32_t)i) {
+            fprintf(stderr, "Notification_Class_Create(%u) failed\n",
+                (unsigned)i);
+            return 1;
+        }
+    }
+#endif
 
     for (i = 0; i < av_count; i++) {
         if (Analog_Value_Create(avs[i].instance) != avs[i].instance) {
