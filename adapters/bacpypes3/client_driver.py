@@ -17,7 +17,7 @@ length and segmentation; a DUT that does not answer is infra-error. With
 IPMode.foreign) that registers with the BBMD before the first scenario; the
 BVLC table services (Read-BDT, Read-FDT, Write-BDT) are sent from a second,
 unregistered upstream normal-mode link layer with BACpypes3's
-BVLLServiceElement, because in foreign mode BACpypes3 0.0.110 consumes every
+BVLLServiceElement, because in foreign mode BACpypes3 consumes every
 BVLC-Result as its own registration result (PEER_SUPPORT.md).
 """
 
@@ -71,6 +71,7 @@ from bacpypes3.apdu import (
     RejectReason,
     RemoveListElementRequest,
     SimpleAckPDU,
+    SubscribeCOVPropertyMultipleRequest,
     SubscribeCOVPropertyRequest,
     SubscribeCOVRequest,
     TimeSynchronizationRequest,
@@ -78,7 +79,6 @@ from bacpypes3.apdu import (
     UnconfirmedTextMessageRequest,
     UTCTimeSynchronizationRequest,
     WhoIsRequest,
-    WriteGroupRequest,
     WritePropertyMultipleRequest,
     WritePropertyRequest,
 )
@@ -88,7 +88,8 @@ from bacpypes3.basetypes import (
     AtomicReadFileRequestAccessMethodChoiceStreamAccess,
     AtomicWriteFileRequestAccessMethodChoice,
     AtomicWriteFileRequestAccessMethodChoiceStreamAccess,
-    ChannelValue,
+    COVMultipleSubscriptionList,
+    COVMultipleSubscriptionListOfCOVReference,
     CreateObjectRequestObjectSpecifier,
     DateTime,
     DaysOfWeek,
@@ -98,7 +99,6 @@ from bacpypes3.basetypes import (
     GetEnrollmentSummaryRequestAcknowledgmentFilterType,
     GetEnrollmentSummaryRequestEventStateFilterType,
     EventTransitionBits,
-    GroupChannelValue,
     PropertyValue,
     Range,
     RangeByPosition,
@@ -180,27 +180,6 @@ class Undecodable(Exception):
         self.error = error
 
 
-# Answers BACpypes3 0.0.110 cannot decode, by (PDU type, service choice);
-# the ApplicationServiceAccessPoint drops them and the request times out
-# (PEER_SUPPORT.md):
-# - the Error of AddListElement (8) and RemoveListElement (9): its
-#   ChangeListError has no service_choice, so ErrorSequence.__init__ raises
-#   AttributeError;
-# - the Error of SubscribeCOVProperty (28): 28 is not in BACpypes3's
-#   error_types, so the decoder raises "unrecognized service choice";
-# - an empty GetAlarmSummary-ACK (3) or GetEnrollmentSummary-ACK (4): the
-#   list is a required element of the Sequence, and an empty SEQUENCE OF
-#   has no octets to decode it from.
-CHANGE_LIST = "BACpypes3 0.0.110 cannot decode the ChangeList-Error the device answered (ChangeListError has no service_choice)"
-KNOWN_UNDECODABLE = {
-    (5, 8): CHANGE_LIST,
-    (5, 9): CHANGE_LIST,
-    (5, 28): "BACpypes3 0.0.110 cannot decode an Error of SubscribeCOVProperty (service choice 28 is not in its error_types)",
-    (3, 3): "BACpypes3 0.0.110 cannot decode an empty GetAlarmSummary-ACK (listOfAlarmSummaries is a required element)",
-    (3, 4): "BACpypes3 0.0.110 cannot decode an empty GetEnrollmentSummary-ACK (listOfEnrollmentSummaries is a required element)",
-}
-
-
 # --- the Application -------------------------------------------------------
 
 
@@ -255,6 +234,20 @@ class ClientApplication(Application):
     async def do_ConfirmedCOVNotificationRequest(self, apdu: Any) -> None:
         self.cov_notifications.append((apdu.pduSource, int(apdu.subscriberProcessIdentifier),
                                        apdu.monitoredObjectIdentifier, list(apdu.listOfValues or [])))
+        await self.response(SimpleAckPDU(context=apdu))
+
+    # Upstream decodes COVNotificationMultiple and has no handler for it. The
+    # notifications are recorded per object, like the single-object ones.
+    def record_cov_multiple(self, apdu: Any) -> None:
+        for n in apdu.listOfCOVNotifications or []:
+            self.cov_notifications.append((apdu.pduSource, int(apdu.subscriberProcessIdentifier),
+                                           n.monitoredObjectIdentifier, list(n.listOfValues or [])))
+
+    async def do_UnconfirmedCOVNotificationMultipleRequest(self, apdu: Any) -> None:
+        self.record_cov_multiple(apdu)
+
+    async def do_ConfirmedCOVNotificationMultipleRequest(self, apdu: Any) -> None:
+        self.record_cov_multiple(apdu)
         await self.response(SimpleAckPDU(context=apdu))
 
     async def do_IAmRequest(self, apdu: Any) -> None:
@@ -600,6 +593,15 @@ def answer(exc: BaseException) -> dict[str, Any]:
             raise Infra("no answer within the APDU timeout and retries")
         return {"abort": str(reason)}
     if isinstance(exc, ErrorPDU):
+        # SubscribeCOVPropertyMultiple-Error: the failed subscription holds
+        # the error-type.
+        ffs = getattr(exc, "firstFailedSubscription", None)
+        if ffs is not None:
+            return {"error": {
+                "class": str(ffs.errorType.errorClass), "code": str(ffs.errorType.errorCode),
+                "first_failed": {
+                    "object": f"{ffs.monitoredObjectIdentifier[0]},{ffs.monitoredObjectIdentifier[1]}",
+                    "property": prop_name(ffs.monitoredPropertyReference.propertyIdentifier)}}}
         err_type = getattr(exc, "errorType", None)
         src = err_type if err_type is not None else exc
         err: dict[str, Any] = {"class": str(src.errorClass), "code": str(src.errorCode)}
@@ -741,7 +743,7 @@ async def read_property_multiple(sc: dict[str, Any], env: Env) -> dict[str, Any]
 
 
 def write_spec(w: dict[str, Any]) -> PropertyValue:
-    pv = PropertyValue(propertyIdentifier=prop_id(w["property"]), value=any_of(scenario_value(w["value"])))
+    pv = PropertyValue(propertyIdentifier=prop_id(w["property"]), propertyValue=any_of(scenario_value(w["value"])))
     if "priority" in w:
         pv.priority = w["priority"]
     return pv
@@ -765,7 +767,7 @@ async def write_property_multiple(sc: dict[str, Any], env: Env) -> dict[str, Any
             specs[-1].listOfProperties.append(write_spec(w))
         else:
             specs.append(WriteAccessSpecification(objectIdentifier=oid, listOfProperties=[write_spec(w)]))
-    req = WritePropertyMultipleRequest(listOfWriteAccessSpecs=specs)
+    req = WritePropertyMultipleRequest(listOfWriteAccessSpecifications=specs)
     return await simple(env, req)
 
 
@@ -824,10 +826,35 @@ async def subscribe_cov_property(sc: dict[str, Any], env: Env) -> dict[str, Any]
 
 
 async def subscribe_cov_property_multiple(sc: dict[str, Any], env: Env) -> dict[str, Any]:
-    raise Unsupported(
-        "BACpypes3 0.0.110 has no SubscribeCOVPropertyMultiple request APDU and no "
-        "ConfirmedCOVNotificationMultiple/UnconfirmedCOVNotificationMultiple type, so its "
-        "Application cannot issue the request or decode the notification")
+    if sc.get("cancel"):
+        raise Unsupported(
+            "BACpypes3's SubscribeCOVPropertyMultipleRequest requires issueConfirmedNotifications, "
+            "which a cancellation leaves out (clause 13.16), so it cannot encode one")
+    specs = []
+    for sub in sc["subscriptions"]:
+        refs = []
+        for p in sub["properties"]:
+            ref = COVMultipleSubscriptionListOfCOVReference(
+                monitoredProperty=(p["property"], p["array_index"]) if "array_index" in p else p["property"],
+                timestamped=bool(p.get("timestamped")))
+            if "cov_increment" in p:
+                ref.covIncrement = p["cov_increment"]
+            refs.append(ref)
+        specs.append(COVMultipleSubscriptionList(monitoredObjectIdentifier=objid(sub["object"]),
+                                                 listOfCOVReferences=refs))
+    req = SubscribeCOVPropertyMultipleRequest(
+        subscriberProcessIdentifier=sc["process_id"], issueConfirmedNotifications=bool(sc.get("confirmed")),
+        lifetime=sc.get("lifetime", 60), maxNotificationDelay=sc.get("max_notification_delay", 1),
+        listOfCOVSubscriptionSpecifications=specs)
+    start = len(env.app.cov_notifications)
+    resp, a = await ack_or_answer(env, req)
+    if a is not None:
+        return a
+    if not isinstance(resp, SimpleAckPDU):
+        raise Infra(f"unexpected answer {type(resp).__name__}")
+    got = [await wait_cov(env, start, objid(sub["object"]), sc["process_id"], env.listen_s)
+           for sub in sc["subscriptions"]]
+    return {"subscribed": {"notification": all(got)}}
 
 
 def observed_record(rec: Any) -> dict[str, Any]:
@@ -986,12 +1013,12 @@ async def acknowledge_alarm(sc: dict[str, Any], env: Env) -> dict[str, Any]:
         stamp = resp.propertyValue.cast_out(TimeStamp)
     else:
         when = dt.datetime.strptime(sc["time_stamp"], "%Y-%m-%dT%H:%M:%S")
-        stamp = TimeStamp(dateTime=bacnet_datetime(when))
+        stamp = TimeStamp(datetime=bacnet_datetime(when))
     req = AcknowledgeAlarmRequest(
         acknowledgingProcessIdentifier=sc["process_id"], eventObjectIdentifier=oid,
-        eventStateAcknowledged=EventState(state), timeStamp=stamp,
+        eventStateAcknowledged=EventState(state), timestamp=stamp,
         acknowledgmentSource=CharacterString("interop"),
-        timeOfAcknowledgment=TimeStamp(dateTime=bacnet_datetime(dt.datetime.now())))
+        timeOfAcknowledgment=TimeStamp(datetime=bacnet_datetime(dt.datetime.now())))
     return await simple(env, req)
 
 
@@ -1075,37 +1102,11 @@ async def text_message(sc: dict[str, Any], env: Env, confirmed: bool) -> dict[st
     return sent("unconfirmed-text-message")
 
 
-def channel_value(v: dict[str, Any]) -> ChannelValue:
-    t = v["type"]
-    if t == "null":
-        return ChannelValue(null=Null(()))
-    if t == "real":
-        return ChannelValue(real=Real(float(v["value"])))
-    if t == "unsigned":
-        return ChannelValue(unsigned=Unsigned(int(v["value"])))
-    if t == "signed":
-        return ChannelValue(integer=Integer(int(v["value"])))
-    if t == "boolean":
-        return ChannelValue(boolean=Boolean(bool(v["value"])))
-    if t == "enumerated":
-        return ChannelValue(enumerated=Enumerated(int(v["value"])))
-    if t == "character-string":
-        return ChannelValue(characterString=CharacterString(v["value"]))
-    raise Infra(f"channel value type {t} is not encoded by this driver")
-
-
 async def write_group(sc: dict[str, Any], env: Env) -> dict[str, Any]:
-    changes = []
-    for c in sc["changes"]:
-        gcv = GroupChannelValue(channel=c["channel"], value=channel_value(c["value"]))
-        # 0 is how the scenario writes "no overriding priority" (bacwg).
-        if c.get("overriding_priority"):
-            gcv.overridingPriority = c["overriding_priority"]
-        changes.append(gcv)
-    req = WriteGroupRequest(groupNumber=sc["group"], writePriority=sc["priority"],
-                            changeList=SequenceOf(GroupChannelValue)(changes), inhibitDelay=bool(sc.get("inhibit")))
-    await env.unconfirmed(req)
-    return sent("write-group")
+    raise Unsupported(
+        "BACpypes3 0.2.2 declares BACnetGroupChannelValue as channel [0], value [1], "
+        "overridingPriority [2] instead of clause 21's channel [0], overridingPriority [1], "
+        "value, so it cannot encode a conforming WriteGroup")
 
 
 # BVLC table services, from the unregistered normal-mode link layer.
@@ -1312,19 +1313,14 @@ async def run(args: argparse.Namespace, doc: dict[str, Any], timeout_ms: int, re
             if start_error:
                 raise Infra(start_error)
             if fn is None:
-                raise Unsupported(f"BACpypes3 0.0.110 has no request for {sc['service']} in this driver")
+                raise Unsupported(f"BACpypes3 has no request for {sc['service']} in this driver")
             observed = await fn(sc, env)
             line["outcome"] = "pass" if compare(sc["expect"], observed) else "fail"
             line["observed"] = observed
         except Undecodable as exc:
-            known = KNOWN_UNDECODABLE.get((exc.pdu_type, exc.service))
-            if known is not None:
-                line["outcome"] = "known-difference"
-                line["detail"] = f"{known}; {exc.error}; answer octets '{exc.octets}'"
-            else:
-                line["outcome"] = "fail"
-                line["observed"] = {"undecodable": exc.octets}
-                line["detail"] = str(exc)
+            line["outcome"] = "fail"
+            line["observed"] = {"undecodable": exc.octets}
+            line["detail"] = str(exc)
         except Unsupported as exc:
             line["outcome"] = "unsupported"
             line["detail"] = str(exc)

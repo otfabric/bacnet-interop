@@ -2,7 +2,7 @@
 
 Containerized [BACnet4J](https://github.com/RadixIoT/BACnet4J) peer for [`bacnet-interop`](../..).
 
-**Status:** fixture-driven device-server image. Pin: `bacnet4j==6.1.1` (`BACNET4J_VERSION` in Dockerfile / pom).
+**Status:** fixture-driven device-server image. Pin: `bacnet4j==6.1.3` (`BACNET4J_VERSION` in Dockerfile / pom).
 
 ## Role
 
@@ -63,7 +63,7 @@ ghcr.io/otfabric/bacnet-interop-bacnet4j@sha256:<digest>
 ## Readiness contract
 
 ```json
-{"event":"ready","adapter":"bacnet4j","version":"0.17.0","fixture":"device-baseline-v2","address":"<bind-ipv4>:47808","peer_version":"6.1.1"}
+{"event":"ready","adapter":"bacnet4j","version":"0.18.0","fixture":"device-baseline-v2","address":"<bind-ipv4>:47808","peer_version":"6.1.3"}
 ```
 
 ## Build

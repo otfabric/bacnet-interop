@@ -11,7 +11,7 @@
 # hub. The certificates are the consumer's, mounted at /certs. Peer code retains its upstream license inside the image. No
 # library under test may link against bacnet-stack or libwebsockets.
 
-ARG DEBIAN_DIGEST=sha256:7b140f374b289a7c2befc338f42ebe6441b7ea838a042bbd5acbfca6ec875818
+ARG DEBIAN_DIGEST=sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 
 # ---------------------------------------------------------------------------
 # Stage 1: libwebsockets and the bacnet-stack BACnet/SC apps
@@ -24,9 +24,9 @@ ARG LIBWEBSOCKETS_REPO=https://github.com/warmcat/libwebsockets.git
 ARG LIBWEBSOCKETS_SHA=2288cf200bc1c28680765bd4f07e437356106c2d
 ARG LIBWEBSOCKETS_VERSION=v4.3.10
 ARG BACNET_STACK_REPO=https://github.com/bacnet-stack/bacnet-stack.git
-# Tag bacnet-stack-1.7.0
-ARG BACNET_STACK_SHA=03acade70f4586b4f9aacd77c13d63f6192a021c
-ARG BACNET_STACK_VERSION=bacnet-stack-1.7.0
+# Tag bacnet-stack-1.8.0
+ARG BACNET_STACK_SHA=2b3179bee7699482a88a0638dd4bf514213d5acc
+ARG BACNET_STACK_VERSION=bacnet-stack-1.8.0
 
 COPY adapters/apt.conf /etc/apt/apt.conf.d/80-otfabric
 # tmpfs /tmp: Docker Desktop's default /tmp breaks apt-key/gpgv status-fd.
@@ -112,7 +112,7 @@ RUN ldconfig \
     && ldd /usr/local/bin/bacschub | grep -q libwebsockets
 
 ARG ADAPTER_VERSION=dev
-ARG BACNET_STACK_VERSION=bacnet-stack-1.7.0
+ARG BACNET_STACK_VERSION=bacnet-stack-1.8.0
 ARG LIBWEBSOCKETS_VERSION=v4.3.10
 ENV ADAPTER_VERSION=${ADAPTER_VERSION} \
     BACNET_STACK_VERSION=${BACNET_STACK_VERSION} \

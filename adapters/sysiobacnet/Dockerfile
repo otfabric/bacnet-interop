@@ -10,8 +10,8 @@
 # build time at the exact version below. No library under test links against it.
 
 # mcr.microsoft.com/dotnet/sdk:10.0 and runtime:10.0 (multi-arch index digests).
-ARG DOTNET_SDK_DIGEST=sha256:e70cdb7f80b0348f5cb85f19a8f670fca061f033d57eed12fa003d58b0e06317
-ARG DOTNET_RUNTIME_DIGEST=sha256:b89586dc17781f25531909993658aa8161205ae38b8cec8847df4a8221a403d5
+ARG DOTNET_SDK_DIGEST=sha256:5545bf4f5f5188257bfb050ddc66001bb2307f92d198d637108ffd9e397ec644
+ARG DOTNET_RUNTIME_DIGEST=sha256:a921e28c1c1794f6e3fc014c9c9baa0488705f7e1f2d7aa7502c5497b73f814b
 
 # The adapter is portable IL, so it is compiled once on the build platform and
 # runs on the target platform's runtime image.

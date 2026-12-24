@@ -3,7 +3,7 @@
 # Assertions live in the consumers' interop suites; this file documents peer pins and evidence types.
 
 schema_version: "1"
-adapter_version: "0.17.0"
+adapter_version: "0.18.0"
 fixture: device-baseline-v2
 fixture_frozen: device-baseline-v1
 # Fixtures shipped by one adapter only (selected with DEVICE_FIXTURE_FILE / FIXTURE).
@@ -14,7 +14,7 @@ adapters:
   - id: bacnet-stack
     image: ghcr.io/otfabric/bacnet-interop-bacnet-stack
     upstream: bacnet-stack
-    upstream_version: "1.6.1"
+    upstream_version: "1.8.0"
     role: peer-oracle
     capabilities:
       who_is_i_am: native
@@ -76,7 +76,7 @@ adapters:
   - id: bacpypes3
     image: ghcr.io/otfabric/bacnet-interop-bacpypes3
     upstream: BACpypes3
-    upstream_version: "0.0.110"
+    upstream_version: "0.2.2"
     role: peer-oracle
     capabilities:
       who_is_i_am: native
@@ -84,8 +84,8 @@ adapters:
       read_property: native
       read_property_multiple: native
       write_property: native
-      write_property_multiple: adapter-shim  # do_WritePropertyMultipleRequest → write_property
-      read_range_by_position: unsupported  # upstream NotImplementedError; TrendLog skipped
+      write_property_multiple: native  # an unknown object gets Abort instead of an Error (README, Upstream defects)
+      read_range_by_position: unsupported  # upstream has a handler since 0.1; the adapter skips the fixture's Trend Log
       cov: native
       get_alarm_summary: unsupported
       get_enrollment_summary: adapter-shim  # since 0.10.0: upstream request/ACK types, adapter handler and enrollment list
@@ -93,7 +93,7 @@ adapters:
       messaging_time_sync: native  # adapter do_* sinks + operation JSONL
       messaging_text: native
       messaging_private_transfer: native
-      messaging_write_group: native
+      messaging_write_group: unsupported  # upstream 0.2.2 declares BACnetGroupChannelValue with the wrong tags
       event_notification_emit: adapter-shim  # BACNET_EMIT_EVENT=1 after first ReadProperty
       device_communication_control: native  # since 0.10.0; upstream acknowledges "disable" without enforcing it
       reinitialize_device_warmstart: adapter-shim  # SimpleACK; no process restart
@@ -107,26 +107,26 @@ adapters:
       write_property: native  # WritePropertyRequest
       write_property_multiple: native  # WritePropertyMultipleRequest; WritePropertyMultipleError decoded
       subscribe_cov: native  # SubscribeCOVRequest; notifications decoded upstream, recorded by adapter do_* handlers
-      subscribe_cov_property: native  # SubscribeCOVPropertyRequest; its Error is not decodable (service 28 not in error_types): known-difference
-      subscribe_cov_property_multiple: unsupported  # no request APDU, no COV-multiple notification type
+      subscribe_cov_property: native  # SubscribeCOVPropertyRequest
+      subscribe_cov_property_multiple: native  # SubscribeCOVPropertyMultipleRequest; upstream cannot encode a cancellation: unsupported
       read_range_by_position: native  # ReadRangeRequest, LogRecord list
       device_communication_control: native
       reinitialize_device: native
       atomic_read_file_stream: native
       atomic_write_file_stream: native
-      add_list_element: native  # ChangeList-Error not decodable (ChangeListError has no service_choice): known-difference
-      remove_list_element: native  # as add_list_element
+      add_list_element: native  # AddListElementError decoded
+      remove_list_element: native
       create_object: native  # CreateObjectError decoded
       delete_object: native
       get_event_information: native
       acknowledge_alarm: native
-      get_alarm_summary: native  # an empty GetAlarmSummary-ACK is not decodable: known-difference
-      get_enrollment_summary: native  # an empty GetEnrollmentSummary-ACK is not decodable: known-difference
+      get_alarm_summary: native
+      get_enrollment_summary: native
       text_message: native  # Confirmed and UnconfirmedTextMessageRequest
       confirmed_private_transfer: native
       time_synchronization: native
       unconfirmed_private_transfer: native
-      write_group: native
+      write_group: unsupported  # as messaging_write_group
       foreign_device_registration: native  # IPMode.foreign network port, --bbmd/--fd-ttl
       read_bdt: native  # BVLLServiceElement on an unregistered NormalLinkLayer (foreign mode takes every BVLC-Result as registration)
       read_fdt: native  # as read_bdt
@@ -206,7 +206,7 @@ adapters:
   - id: bacnet4j
     image: ghcr.io/otfabric/bacnet-interop-bacnet4j
     upstream: BACnet4J
-    upstream_version: "6.1.1"
+    upstream_version: "6.1.3"
     role: peer-oracle
     capabilities:
       who_is_i_am: native
@@ -556,7 +556,7 @@ adapters:
   - id: bacnet-stack-router
     image: ghcr.io/otfabric/bacnet-interop-bacnet-stack-router
     upstream: bacnet-stack  # apps/router, unpatched, same pin as bacnet-stack
-    upstream_version: "1.6.1"
+    upstream_version: "1.8.0"
     role: native-router
     since: "0.10.0"
     capabilities:
@@ -570,8 +570,8 @@ adapters:
   - id: bacnet-stack-sc
     image: ghcr.io/otfabric/bacnet-interop-bacnet-stack-sc
     upstream: bacnet-stack  # apps/sc-hub and apps/server built with BACDL=bsc, unpatched, over libwebsockets v4.3.10
-    upstream_version: "1.7.0"
-    upstream_commit: "03acade70f4586b4f9aacd77c13d63f6192a021c (tag bacnet-stack-1.7.0)"
+    upstream_version: "1.8.0"
+    upstream_commit: "2b3179bee7699482a88a0638dd4bf514213d5acc (tag bacnet-stack-1.8.0)"
     role: peer-oracle
     since: "0.17.0"
     roles: [hub, device]  # the first argument; the consumer's certificates at /certs (fixtures/topology/topology-sc-v1.json)

@@ -3,7 +3,7 @@
 Upstream [bacnet-stack](https://github.com/bacnet-stack/bacnet-stack)
 `apps/router`, built unpatched at the commit the
 [`bacnet-stack`](../bacnet-stack/README.md) adapter pins
-(`bacnet-stack-1.6.1`, `BACNET_STACK_SHA` in both Dockerfiles: move them
+(`bacnet-stack-1.8.0`, `BACNET_STACK_SHA` in both Dockerfiles: move them
 together).
 
 ## Role
@@ -105,7 +105,7 @@ One JSON line on stdout once both UDP sockets are bound. Same contract as
 `bip-router`, plus `interfaces`:
 
 ```json
-{"event":"ready","adapter":"bacnet-stack-router","version":"...","fixture":"topology-router-v1","address":"10.230.1.2:47808","networks":[1,2],"addresses":["10.230.1.2:47808","10.230.2.2:47808"],"interfaces":["eth0","eth1"],"peer_version":"bacnet-stack-1.6.1"}
+{"event":"ready","adapter":"bacnet-stack-router","version":"...","fixture":"topology-router-v1","address":"10.230.1.2:47808","networks":[1,2],"addresses":["10.230.1.2:47808","10.230.2.2:47808"],"interfaces":["eth0","eth1"],"peer_version":"bacnet-stack-1.8.0"}
 ```
 
 `address` is the network-1 side. Router diagnostics go to stderr.

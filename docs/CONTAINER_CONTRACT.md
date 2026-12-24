@@ -15,7 +15,7 @@ The BACnet/SC image `bacnet-interop-bacnet-stack-sc` (1.2) listens on TCP 4443 i
 Every image writes JSON Lines to stdout. The first line is the ready event, written once the BACnet/IP socket is bound (for the BACnet/SC image: once the hub listens, or once the device's hub connection is up):
 
 ```json
-{"event":"ready","adapter":"bacnet-stack","version":"0.17.0","fixture":"device-baseline-v2","address":"0.0.0.0:47808","peer_version":"bacnet-stack-1.6.1"}
+{"event":"ready","adapter":"bacnet-stack","version":"0.18.0","fixture":"device-baseline-v2","address":"0.0.0.0:47808","peer_version":"bacnet-stack-1.8.0"}
 ```
 
 `version` is the adapter release (a commit for a local build), `peer_version` the upstream stack. The two routers add `networks` and `addresses`; `cbsigma` adds `role` (`device` or `sim`, `CBSIGMA_ROLE`). `bacnet-stack-sc` adds `role` (`hub` or `device`), `device_instance`, `libwebsockets_version`, and `hub` (the URI) in place of `address` for a device. The legacy BACpypes image (`bacpypes`, not BACpypes3) has client mode as well, under the same contract 1.1. Some adapters then write `{"event":"operation","adapter":…,"operation":…,"result":…}` lines for requests that have no observable reply. Diagnostics go to stderr.

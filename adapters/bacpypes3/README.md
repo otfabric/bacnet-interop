@@ -2,7 +2,7 @@
 
 Containerized [BACpypes3](https://github.com/JoelBender/BACpypes3) peer for [`bacnet-interop`](../..).
 
-**Status:** device-server image and client mode (see "Client mode" below). Pin: `bacpypes3==0.0.110` (`BACPYPES3_VERSION` in Dockerfile).
+**Status:** device-server image and client mode (see "Client mode" below). Pin: `bacpypes3==0.2.2` (`BACPYPES3_VERSION` in Dockerfile).
 
 ## Role
 
@@ -11,18 +11,18 @@ Primary **readable** Python semantic oracle for BACnet/IP interop:
 - Independently implemented BACnet application layer for semantic cross-checks
 - BACnet/IP device server built from the fixture JSON: Device, commandable
   Analog Value, Binary Value and Analog Input objects. The image ships
-  `device-baseline-v1`–`v8`; object types without a local BACpypes3
-  implementation the adapter can use (trend-log, notification-class,
+  `device-baseline-v1`–`v8`; object types the adapter does not build
+  with BACpypes3 (trend-log, notification-class,
   event-enrollment, file, audit-log, life-safety) are skipped with a note on
   stderr
-- Who-Has / I-Have, WPM (**adapter-shim**), ReinitializeDevice warmstart SimpleACK
+- Who-Has / I-Have, WritePropertyMultiple, ReinitializeDevice warmstart SimpleACK
 - DeviceCommunicationControl: upstream `DeviceCommunicationControlServices` mixed
   into the adapter's Application, which acknowledges enable, disable and
-  disable-initiation and checks the password. Upstream 0.0.110 does **not
+  disable-initiation and checks the password. Upstream 0.2.2 does **not
   enforce** the state: a "disabled" device keeps answering every request (see
   "DeviceCommunicationControl" below)
 - Optional UnconfirmedEventNotification emit via `BACNET_EMIT_EVENT=1` (**adapter-shim**)
-- Messaging / time / WriteGroup `do_*` sinks for `device-baseline-v6` emit
+- Messaging / time `do_*` sinks for `device-baseline-v6` emit
   `{"event":"operation",...}` JSONL (**adapter diagnostic**)
 - Decode-evidence handlers for VT-Open / VT-Data / VT-Close,
   SubscribeCOVPropertyMultiple and AuditLogQuery, and audit notifications via
@@ -57,7 +57,7 @@ ghcr.io/otfabric/bacnet-interop-bacpypes3@sha256:<digest>
 Same stdout contract as the bacnet-stack adapter:
 
 ```json
-{"event":"ready","adapter":"bacpypes3","version":"0.17.0","fixture":"device-baseline-v2","address":"0.0.0.0:47808","peer_version":"0.0.110"}
+{"event":"ready","adapter":"bacpypes3","version":"0.18.0","fixture":"device-baseline-v2","address":"0.0.0.0:47808","peer_version":"0.2.2"}
 ```
 
 Consumers can swap peers by image name without changing wait logic.
@@ -100,7 +100,7 @@ docker run --rm --network <net> bacnet-interop-bacpypes3:local client \
   --scenarios /scenarios/server-baseline-v1.json
 ```
 
-`client_driver.py` runs one upstream `Application` (0.0.110, not modified,
+`client_driver.py` runs one upstream `Application` (0.2.2, not modified,
 device instance 4001, vendor 999) and sends each scenario's request as an
 upstream APDU class (`ReadPropertyRequest`, `AtomicWriteFileRequest`,
 `SubscribeCOVPropertyRequest`, `GetAlarmSummaryRequest`,
@@ -136,7 +136,8 @@ Number_Of_APDU_Retries). No dependency beyond the image's pin.
 - **COV:** the adapter records COV notifications in its own `do_*`
   handlers and acknowledges confirmed ones with a SimpleACK, because
   upstream delivers them only to its subscription context manager, which
-  cancels the subscription when it exits; a scenario leaves the subscription
+  cancels the subscription when it exits, and has no handler for
+  COVNotificationMultiple; a scenario leaves the subscription
   to the device (a later scenario cancels it). The notifications are decoded
   by upstream. The driver waits up to max(2 s, timeout) for the initial one.
 - **Segmentation:** the local Device is `segmented-both` with 16 segments
@@ -150,9 +151,7 @@ Number_Of_APDU_Retries). No dependency beyond the image's pin.
   ApplicationServiceAccessPoint's `sap_response`: it decodes a copy of each
   Error and ComplexACK with the same upstream `APCISequence.decode`, records
   a failure with the octets, and passes the original on unchanged. A
-  recorded failure ends the scenario at once: `known-difference` for the
-  cases in [PEER_SUPPORT.md](../../PEER_SUPPORT.md#client-mode)
-  (with the octets in `detail`), otherwise `fail` with
+  recorded failure ends the scenario at once: `fail` with
   `observed.undecodable`.
 - **Names:** enumeration names are compared without case, spaces and
   hyphens, because BACpypes3 derives them from camel case (error code 22 is
@@ -161,9 +160,10 @@ Number_Of_APDU_Retries). No dependency beyond the image's pin.
   BACpypes3 name.
 - **Outcomes:** no answer after the timeout and retries (BACpypes3 Abort
   no-response) is `infra-error`; an Error, Reject or Abort from the device
-  is compared with `expect`. **SubscribeCOVPropertyMultiple** is
-  `unsupported`: BACpypes3 0.0.110 has no request APDU for it and no
-  COV-multiple notification type.
+  is compared with `expect`. A **SubscribeCOVPropertyMultiple** cancellation
+  is `unsupported`: upstream's request class requires
+  `issueConfirmedNotifications`, which a cancellation leaves out.
+- **WriteGroup** is `unsupported` (see "Upstream defects").
 
 Run against the go-bacnet server (go-bacnet
 `interop/server_clients_test.go`), see
@@ -181,8 +181,11 @@ results.
   Error object/unknown-object.
 - **Writes are permissive:** a WriteProperty to an Analog Value's
   `Object_Type` or to the Device `Object_Identifier` is accepted.
-- **No handler** for ReadRange, File, CreateObject, list elements, alarm
-  summary and event services, or SubscribeCOVProperty.
+- **No handler** for CreateObject, list elements, alarm summary and event
+  services, or SubscribeCOVProperty. Upstream has one for ReadRange and File;
+  the adapter skips the Trend Log and File objects of the fixtures.
+- **Malformed and unknown requests:** Reject invalid-tag for a request it
+  cannot decode, Reject unrecognized-service for an unknown service choice.
 
 ## GetEnrollmentSummary
 
@@ -199,13 +202,26 @@ by a second implementation.
 
 ## WritePropertyMultiple
 
-Stock BACpypes3 raises `NotImplementedError`; the adapter's shim loops
-`write_property`. The writes before a failing one stay applied. A failure is
-answered with a plain Error, not with the stack's
-`WritePropertyMultipleError`, so the client does not learn which write
-failed; a write to a property the object does not have ends in Error
-device/operational-problem. Both are shortcomings of the shim, not of the
-stack.
+Upstream executes the service since 0.1 (up to 0.17.0 of this image the
+adapter looped `write_property`). The writes before a failing one stay
+applied, and the WritePropertyMultiple-Error names the first failed write. A
+value of the wrong datatype is answered with Reject invalid-tag.
+
+## Upstream defects
+
+Found with 0.2.2 and not corrected in the adapter: the point of the image is
+the stack's own behaviour.
+
+- **WriteGroup:** upstream declares BACnetGroupChannelValue as channel [0],
+  value [1], overriding-priority [2]. Clause 21 has channel [0],
+  overriding-priority [1] OPTIONAL and an untagged value, as 0.0.110 did. The
+  device drops a conforming request, so there is no `write-group` operation
+  line, and the client reports the scenario as `unsupported`.
+- **WritePropertyMultiple-Error for an unknown object:** upstream leaves the
+  mandatory property identifier out of first-failed-write-attempt, so its own
+  encoder refuses the error ("propertyIdentifier is a required element of
+  ObjectPropertyReference"), nothing is sent, and the client gets Abort
+  application-exceeded-reply-time. The writes before it are applied.
 
 ## Decode and encode evidence (not service execution)
 
@@ -215,26 +231,23 @@ decoded fields in the `operation` line
 None of them executes the service: there is no VT session, no COV-multiple
 subscription and no Audit Log object.
 
-BACpypes3 0.0.110 has APDU classes for the VT services only. For
-SubscribeCOVPropertyMultiple and the audit services they have the Clause 21
-data types but no service class, so the **adapter declares the service
-frame** (the context-tagged fields around the upstream type) and the
-structured parameters inside are decoded and encoded by the upstream type.
-Evidence from those is partial: upstream for the nested parameters,
-adapter-declared for the frame.
+The request and answer classes are upstream's. The one exception is
+SubscribeCOVPropertyMultiple: upstream's class requires
+`issueConfirmedNotifications`, so it cannot decode a cancellation, and the
+**adapter declares the service frame** with that field optional; the
+subscription list inside is decoded by the upstream type.
 
 | Request | `operation` | Decoder | `fields` | Reply |
 |---|---|---|---|---|
 | VT-Open | `vt-open` | `bacpypes3.apdu.VTOpenRequest` | `vt_class`, `local_vt_session_identifier` | `VTOpenACK`, remote session = local + 100 (mod 256) |
-| VT-Data | `vt-data` | `bacpypes3.apdu.VTDataRequest` | `vt_session_identifier`, `vt_new_data_hex`, `vt_data_flag` | `VTDataACK` all-new-data-accepted TRUE, accepted-octet-count = length (BACpypes3 requires the optional count) |
+| VT-Data | `vt-data` | `bacpypes3.apdu.VTDataRequest` | `vt_session_identifier`, `vt_new_data_hex`, `vt_data_flag` | `VTDataACK` all-new-data-accepted TRUE, accepted-octet-count = length (the adapter always sends the optional count) |
 | VT-Close | `vt-close` | `bacpypes3.apdu.VTCloseRequest` | `remote_vt_session_identifiers` | SimpleACK |
-| SubscribeCOVPropertyMultiple | `subscribe-cov-property-multiple` | adapter frame + `basetypes.COVMultipleSubscriptionList` | `subscriber_process_identifier`, `issue_confirmed_notifications`, `lifetime`, `max_notification_delay` (null when absent), `cov_subscription_specifications[]` = `monitored_object_identifier{type,instance}`, `cov_references[]` = `property_identifier`, `property_array_index`, `cov_increment`, `timestamped` | SimpleACK; no notification follows (BACpypes3 has no COVNotificationMultiple type) |
-| AuditLogQuery | `audit-log-query` | adapter frame + `basetypes.AuditLogQueryParameters` | `audit_log{type,instance}`, `start_at_sequence_number`, `requested_count`, and `by_target{…}` or `by_source{…}` (`operations` = numbers of the bits set) | `AuditLogQuery-ACK` (adapter frame) with two `basetypes.AuditLogRecordResult` records numbered from start-at-sequence-number (100 when absent): log-status {buffer-purged}, then the full audit notification; `no-more-items` TRUE |
+| SubscribeCOVPropertyMultiple | `subscribe-cov-property-multiple` | adapter frame + `basetypes.COVMultipleSubscriptionList` | `subscriber_process_identifier`, `issue_confirmed_notifications`, `lifetime`, `max_notification_delay` (null when absent), `cov_subscription_specifications[]` = `monitored_object_identifier{type,instance}`, `cov_references[]` = `property_identifier`, `property_array_index`, `cov_increment`, `timestamped` | SimpleACK; no notification follows |
+| AuditLogQuery | `audit-log-query` | `bacpypes3.apdu.AuditLogQueryRequest` | `audit_log{type,instance}`, `start_at_sequence_number`, `requested_count`, and `by_target{…}` or `by_source{…}` (`operations` = numbers of the bits set) | `AuditLogQueryACK` with two `basetypes.AuditLogRecordResult` records numbered from start-at-sequence-number (100 when absent): log-status {buffer-purged}, then the full audit notification; `no-more-items` TRUE |
 
 With `BACNET_EMIT_AUDIT=1` the first ReadProperty is answered and then
 followed by one UnconfirmedAuditNotification and one
-ConfirmedAuditNotification to the requester (adapter frame
-`notifications [0] SEQUENCE OF`, each `basetypes.AuditNotification`). Both
+ConfirmedAuditNotification to the requester (upstream request classes). Both
 carry the same two notifications: one with every field set (the content the
 bacnet-stack adapter reports, with result property/write-access-denied) and
 one with only source-device, operation general and target-device, the target
@@ -243,10 +256,8 @@ given as a BACnetAddress (network 7, MAC `0a000001bac0`). Operation lines:
 `confirmed-audit-notification-ack` (`"result":"simple-ack"`) when the
 requester's SimpleACK completes the transaction.
 
-Not covered: the `time-change` record alternative (BACpypes3 declares it
-without its context tag `[2]`), AuthRequest (no upstream type; BACpypes3 has
-only the removed Authenticate service) and COVNotificationMultiple (no
-upstream type).
+Not covered: the `time-change` record alternative, AuthRequest (upstream has
+the classes and no handler) and COVNotificationMultiple emit.
 
 ## DeviceCommunicationControl
 
@@ -256,7 +267,7 @@ The upstream mixin needs two things from the adapter: it writes its state to
 device/operational-problem), and it reads the password from the private
 `device_object._dcc_password`, which `BACNET_DCC_PASSWORD` sets.
 
-What 0.0.110 then does, as asserted by go-bacnet (0.0.106 behaved the same):
+What 0.2.2 then does, as asserted by go-bacnet (earlier versions behaved the same):
 
 | Request | Result |
 |---|---|
@@ -275,9 +286,7 @@ stack's own behaviour.
 Default `/fixtures/device/device-baseline-v2.json` (`device-baseline-v1`
 frozen); select another with `DEVICE_FIXTURE_FILE` and `FIXTURE`. The adapter
 constructs a commandable Analog Value (`present-value` 21.5, COV-capable) and
-a Binary Value (`inactive`) from the JSON. Stock BACpypes3 raises
-`NotImplementedError` for WritePropertyMultiple; the adapter installs a
-**shim** that loops `write_property`. Upstream gaps are recorded in
+a Binary Value (`inactive`) from the JSON. Upstream gaps are recorded in
 [`PEER_SUPPORT.md`](../../PEER_SUPPORT.md).
 
 ## Capability tracking

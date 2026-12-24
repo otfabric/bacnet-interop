@@ -4,7 +4,7 @@ Which independent BACnet stacks can execute which scenarios with the adapter
 images of this repository. Assertions and pass/fail decisions live in
 [`go-bacnet`](https://github.com/otfabric/go-bacnet) (`INTEROP.md`, `interop/`).
 
-**Published images:** [v0.17.0](https://github.com/otfabric/bacnet-interop/releases/tag/v0.17.0)
+**Published images:** [v0.18.0](https://github.com/otfabric/bacnet-interop/releases/tag/v0.18.0)
 · default device fixture: `device-baseline-v2`
 
 Cells marked ¹ are new in 0.10.0; everything else also holds for the v0.9.0
@@ -32,18 +32,18 @@ and is.
 
 | Peer | Version / commit | Language | Role |
 |---|---|---|---|
-| bacnet-stack | 1.6.1 | C | Device oracle (+ BBMD) |
-| BACpypes3 | 0.0.110 | Python | Device oracle (+ BBMD) |
-| BACnet4J | 6.1.1 | Java | Device oracle (+ BBMD) |
+| bacnet-stack | 1.8.0 | C | Device oracle (+ BBMD) |
+| BACpypes3 | 0.2.2 | Python | Device oracle (+ BBMD) |
+| BACnet4J | 6.1.3 | Java | Device oracle (+ BBMD) |
 | Worldiety | `3cb2aa80` | Go | Native transport and APDU layer; fixture object model |
 | System.IO.BACnet ¹ | NuGet `BACnet` 4.0.0 | C# | Device oracle; the stack behind YABE |
-| bacnet-stack-router ¹ | bacnet-stack 1.6.1 `apps/router` | C | Native BACnet/IP ↔ BACnet/IP router |
+| bacnet-stack-router ¹ | bacnet-stack 1.8.0 `apps/router` | C | Native BACnet/IP ↔ BACnet/IP router |
 | cB-Sigma (`cbsigma`) | bacnet `v0.2.0` (device role), bacnet-sim `v0.1.0` | Go | Device oracle; simulator with fault switches (new in 0.13.0, [below](#cb-sigma-cbsigma)) |
 | ulbios (`ulbios`) | ulbios/bacnet `227d6227` (no tags) | Go | Device and client; Who-Is, ReadProperty and WriteProperty only (new in 0.14.0, [below](#ulbios-ulbios)) |
 | Legacy BACpypes (`bacpypes`) | PyPI `bacpypes` 0.19.0 | Python | Device (+ BBMD) and client; the asyncore predecessor of BACpypes3 (new in 0.14.0, [below](#legacy-bacpypes-bacpypes)) |
 | bacnet-js | npm `@bacnet-js/client` 3.3.2 (`43fbd922`) | TypeScript (Node.js) | Device oracle and client (new in 0.14.0, [below](#bacnet-js-bacnet-js)) |
 | bip-router | topology-router-v1 | Python | Dual-homed BIP↔BIP topology aid |
-| bacnet-stack-sc | bacnet-stack 1.7.0 `apps/sc-hub` and `apps/server`, libwebsockets 4.3.10 | C | BACnet/SC hub function and node (new in 0.17.0, [below](#bacnetsc)) |
+| bacnet-stack-sc | bacnet-stack 1.8.0 `apps/sc-hub` and `apps/server`, libwebsockets 4.3.10 | C | BACnet/SC hub function and node (new in 0.17.0, [below](#bacnetsc)) |
 
 > **Worldiety:** supplies the native BACnet/IP, NPDU and APDU runtime. The
 > adapter supplies the fixture object model and the application-service
@@ -66,7 +66,7 @@ and is.
 | ReadPropertyMultiple | ✅ | ✅ | ✅ | A | ✅ |
 | WriteProperty | ✅ | ✅ | ✅ | A | ✅ |
 | WriteProperty at a priority, relinquish with NULL | — | ✅ | ✅ | not exercised | ✅ |
-| WritePropertyMultiple | ✅ | A | ✅ | A | A |
+| WritePropertyMultiple | ✅ | ✅ | ✅ | A | A |
 | ReadRange (Trend Log) byPosition | ✅ | — | ✅ | A | A |
 | ReadRange bySequenceNumber / byTime | ✅ | — | ✅ ¹ | A ¹ | A |
 | COV subscribe / notify / renew | ✅ | ✅ | ✅ | — | A |
@@ -86,7 +86,7 @@ and is.
 | TextMessage | — | ✅ | ✅ | — | —† |
 | PrivateTransfer (unconfirmed) | ✅ | ✅ | ✅ | — | ○ |
 | PrivateTransfer (confirmed) | — | ✅ | ✅ | — | ○ |
-| WriteGroup | ✅ | ✅ | — | — | —† |
+| WriteGroup | ✅ | ⚠ | — | — | —† |
 | Who-Am-I / You-Are | A | — | — | — | —† |
 | LifeSafetyOperation | ✅ | — | ✅ | — | —† |
 | Audit notifications (received by the client) | D ¹ | D ¹ | — | — | —† |
@@ -115,7 +115,8 @@ has at least the codecs, the adapter turns them into codec evidence (D):
   log records from their own record encoders, which the client decodes.
   bacnet-stack has no decoder for the query parameters.
 - **SubscribeCOVPropertyMultiple:** BACpypes3 decodes the specification list
-  with its own data type (the frame around it is adapter-declared) and
+  with its own data type (the frame around it is adapter-declared, because
+  upstream's own request class cannot decode a cancellation) and
   answers SimpleACK without subscribing. BACnet4J parses the whole request
   with its own class and then answers Reject unrecognized-service, because
   the handler behind the parser is not implemented; a request it finds
@@ -161,7 +162,7 @@ Notes on individual cells:
     ("disable" was removed from the standard at Protocol_Revision 20; the
     adapter builds revision 28).
   - BACpypes3 acknowledges it and then keeps answering everything: upstream
-    0.0.110 compares the decoded enumeration with strings, so the state never
+    0.2.2 compares the decoded enumeration with strings, so the state never
     takes effect. Not corrected in the adapter.
   - BACnet4J acknowledges it and stops answering. While disabled it still
     answers Who-Is, still returns an Error for a failing request, still
@@ -235,7 +236,7 @@ BACnet/IPv6 and BACnet/SC are out of scope because go-bacnet is a BACnet/IP
 
 Found with this peer: with `client.WithSegmentWindow(n)`, n > 1, go-bacnet
 up to v0.5.x sent no Segment-ACK for the first segment of a segmented answer,
-so every segmented answer timed out (BACpypes3 0.0.110 showed the same).
+so every segmented answer timed out (BACpypes3 showed the same).
 Fixed in go-bacnet v0.6.0; its `TestSegmentedAnswerWithReceiveWindow` keeps
 it fixed against cbsigma and BACpypes3.
 
@@ -411,7 +412,7 @@ is not asserted for System.IO.BACnet (it produced no I-Am; not investigated).
 
 ## BACnet/SC
 
-`bacnet-stack-sc` (new in 0.17.0) runs upstream bacnet-stack 1.7.0 built for
+`bacnet-stack-sc` (new in 0.17.0) runs upstream bacnet-stack 1.8.0 built for
 the BACnet/SC datalink: `hub` is `apps/sc-hub`, a hub function on TCP 4443;
 `device` is `apps/server`, a device whose hub connector connects to the hub
 the consumer names. The consumer issues the certificates and runs the
@@ -464,14 +465,14 @@ noticed.
 - **WritePropertyMultiple failing on a later element:** every peer applies
   the writes before the failing one and none after it; none rolls back.
   bacnet-stack, BACnet4J and Worldiety name the failed element in a
-  WritePropertyMultiple-Error; the BACpypes3 adapter's shim and
-  System.IO.BACnet answer a plain Error. BACnet4J reports an unknown object
+  WritePropertyMultiple-Error; so does BACpypes3, except for an unknown object, which it cannot answer;
+  System.IO.BACnet answers a plain Error. BACnet4J reports an unknown object
   as property/unknown-object, **accepts a write to an unknown property**, and
   answers a value of the wrong datatype with Error
   services/operational-problem under error-choice 127 without executing any
   of the writes.
 - **File access method mismatch** (a stream read of a record file, and so
-  on): BACnet4J and bacnet-stack 1.6.1 answer Error
+  on): BACnet4J and bacnet-stack since 1.6.1 answer Error
   services/invalid-file-access-method. bacnet-stack 1.6.0, in the v0.9.0
   image, executed the request.
 - **Record read of the v4 record file:** BACnet4J returns the seeded record;
@@ -488,14 +489,19 @@ noticed.
 - **Empty lists:** bacnet-stack, BACpypes3, BACnet4J and System.IO.BACnet all
   answer a ReadProperty of an empty list (Device_Address_Binding, for
   example) with an empty value, `3E 3F`.
-- **BACpypes3 0.0.110** has no handler for File, CreateObject, ReadRange,
-  GetAlarmSummary, GetEventInformation, AcknowledgeAlarm or
-  SubscribeCOVProperty. It answers a known service without a handler with
-  Reject unrecognized-service, and an unknown service choice or a malformed
-  request with nothing at all.
-- **BACnet4J 6.1.1** has no WriteGroup, COV-multiple, Who-Am-I / You-Are,
+- **BACpypes3 0.2.2** has no handler for CreateObject, GetAlarmSummary,
+  GetEventInformation, AcknowledgeAlarm or SubscribeCOVProperty; it has one
+  for ReadRange and File, and the adapter skips those objects of the
+  fixtures. It answers a service without a handler and an unknown service
+  choice with Reject unrecognized-service, and a malformed request with
+  Reject invalid-tag (0.0.110 left the last two unanswered).
+- **BACpypes3 0.2.2** cannot decode or encode a conforming WriteGroup
+  (0.0.110 could), and cannot answer a WritePropertyMultiple that names an
+  unknown object: the client gets Abort application-exceeded-reply-time
+  ([adapters/bacpypes3/README.md](adapters/bacpypes3/README.md#upstream-defects)).
+- **BACnet4J 6.1.3** has no WriteGroup, COV-multiple, Who-Am-I / You-Are,
   audit or VT.
-- **bacnet-stack 1.6.1** has no GetEnrollmentSummary, TextMessage,
+- **bacnet-stack 1.8.0** has no GetEnrollmentSummary, TextMessage,
   ConfirmedPrivateTransfer or COV-multiple.
 
 ## Client mode
@@ -546,10 +552,9 @@ What the device images do differently:
 - **BACpypes3 device:** a value of the wrong datatype gets Reject
   invalid-tag instead of Error property/invalid-data-type (WriteProperty and
   WritePropertyMultiple), and an unknown object in WritePropertyMultiple gets
-  a plain Error (`91 01 91 1f`, object/unknown-object) instead of a
-  WritePropertyMultiple-Error naming the first failed write. The legacy
-  BACpypes client cannot decode that Error as a WritePropertyMultiple-Error
-  and reports the octets (`fail`, `undecodable`).
+  Abort application-exceeded-reply-time instead of a
+  WritePropertyMultiple-Error naming the first failed write
+  ([adapters/bacpypes3/README.md](adapters/bacpypes3/README.md#upstream-defects)).
 - **ulbios device** (`ULBIOS_DEVICE_DIFFERENCES` in
   `scripts/client-matrix.py`): no Who-Has, so no I-Have; Object_Name is
   property/unknown-property (no CharacterString encoder); no reply to
@@ -596,7 +601,7 @@ Known behaviour of the bacnet-stack tools:
 
 ### BACnet4J
 
-Known behaviour of the BACnet4J 6.1.1 client:
+Known behaviour of the BACnet4J 6.1.3 client:
 
 - **SubscribeCOVPropertyMultiple-Error** is decoded as a CHOICE of
   errorType [0] or firstFailedSubscription [1]
@@ -651,25 +656,18 @@ Against the BACnet4J device `who-is.global` fails like the other clients'
 
 ### BACpypes3
 
-BACpypes3 0.0.110 cannot decode some answers; its
-ApplicationServiceAccessPoint drops them and the request would time out. The
-driver detects the failed decode and reports `known-difference` with the
-answer's octets ([adapters/bacpypes3/README.md](adapters/bacpypes3/README.md#client-mode)):
+Known behaviour of the BACpypes3 0.2.2 client
+([adapters/bacpypes3/README.md](adapters/bacpypes3/README.md#client-mode)).
+The answers 0.0.110 could not decode (ChangeList-Error, the Error of
+SubscribeCOVProperty, an empty GetAlarmSummary-ACK or
+GetEnrollmentSummary-ACK) are decoded.
 
-- **ChangeList-Error** (AddListElement, RemoveListElement): `ChangeListError`
-  has no `service_choice`, so constructing it raises AttributeError
-  (`ale.unknown-object`).
-- **Error of SubscribeCOVProperty:** service choice 28 is not in its
-  `error_types` ("unrecognized service choice: 28";
-  `scovp.unknown-object`, `scovp.unknown-property`).
-- **Empty GetAlarmSummary-ACK and GetEnrollmentSummary-ACK:** the list is a
-  required element and an empty SEQUENCE OF has no octets
-  (`gas.normal`, `gas.av2.after-normal`, `ges.offnormal-filter.normal`).
-
-Other behaviour:
-
-- **SubscribeCOVPropertyMultiple** is `unsupported`: no request APDU and no
-  COV-multiple notification type.
+- **SubscribeCOVPropertyMultiple** is sent with upstream's request class, and
+  its Error and the COV-multiple notifications are decoded by upstream. A
+  cancellation is `unsupported`: the class requires
+  `issueConfirmedNotifications`, which a cancellation leaves out.
+- **WriteGroup** is `unsupported`: upstream's request class has the wrong tags
+  (`wg.group1`).
 - **Foreign mode** takes every BVLC-Result as a registration result: a
   Write-BDT NAK never reaches `BVLLServiceElement` and sets the registration
   status to 0x0010. The BVLC table services run from an unregistered link
@@ -683,8 +681,8 @@ Other behaviour:
   `property-is-not-alist`); the driver compares names without hyphens.
 
 Against the go-bacnet server (go-bacnet `interop/server_clients_test.go`): `server-baseline-v1` 23 of 23 pass; `server-services-v1`
-35 pass, 1 known-difference; `server-bbmd-v1` 5 of 5 pass;
-`server-extended-v1` 15 pass, 5 known-difference, 3 unsupported.
+35 pass, 1 unsupported; `server-bbmd-v1` 5 of 5 pass;
+`server-extended-v1` 22 pass, 1 unsupported.
 
 ### Legacy BACpypes
 
@@ -696,8 +694,8 @@ Known behaviour of the BACpypes 0.19.0 client
 - **Undecodable answers:** upstream's ApplicationServiceAccessPoint replaces
   an answer it cannot decode with an Error that has no source or invoke ID,
   so the request never completes. The driver decodes a copy of every answer
-  and reports the octets (`fail`, `undecodable`; adapter-shim). Seen with the
-  BACpypes3 device's plain Error to WritePropertyMultiple; no answer of the
+  and reports the octets (`fail`, `undecodable`; adapter-shim). Seen up to
+  0.17.0 with the BACpypes3 device's plain Error to WritePropertyMultiple; no answer of the
   go-bacnet server failed to decode.
 - **Foreign mode** (`BIPForeign`) takes every BVLC-Result from the BBMD as
   its registration status, so Read-BDT, Read-FDT and Write-BDT go out on a

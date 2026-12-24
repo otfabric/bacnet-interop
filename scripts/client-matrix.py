@@ -98,7 +98,7 @@ EXPECTED_DIFFERENCES: dict[tuple[str, str], dict[str, str]] = {
     ("bacpypes", "bacpypes3"): {
         "wp.av1.pv.wrong-type": "BACpypes3 device: Reject invalid-tag for a value of the wrong datatype",
         "wpm.wrong-type": "BACpypes3 device: Reject invalid-tag for a value of the wrong datatype",
-        "wpm.unknown-object-second": "BACpypes3 device: plain Error 91 01 91 1f, which the legacy BACpypes client cannot decode as a WritePropertyMultiple-Error",
+        "wpm.unknown-object-second": "BACpypes3 device: Abort application-exceeded-reply-time, because upstream leaves the property identifier out of its WritePropertyMultiple-Error and cannot encode it",
     },
     ("bacpypes", "ulbios"): dict(ULBIOS_DEVICE_DIFFERENCES),
     # The pairs with the bacnet-js client, from `--all-devices` runs. It binds
@@ -113,6 +113,7 @@ EXPECTED_DIFFERENCES: dict[tuple[str, str], dict[str, str]] = {
     ("bacnet-js", "bacpypes3"): {
         "wp.av1.pv.wrong-type": "BACpypes3 device: Reject invalid-tag for a value of the wrong datatype",
         "wpm.wrong-type": "BACpypes3 device: Reject invalid-tag for a value of the wrong datatype",
+        "wpm.unknown-object-second": "BACpypes3 device: Abort application-exceeded-reply-time, because upstream leaves the property identifier out of its WritePropertyMultiple-Error and cannot encode it",
     },
     ("bacnet-js", "bacpypes"): dict(_BP_WRONG_TYPE),
     ("bacnet-js", "ulbios"): dict(ULBIOS_DEVICE_DIFFERENCES),

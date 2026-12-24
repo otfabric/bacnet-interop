@@ -7,7 +7,7 @@
   "otfabric|bacpypes3": {
     "wp.av1.pv.wrong-type": "BACpypes3 device: Reject invalid-tag for a value of the wrong datatype (PEER_SUPPORT.md, BACpypes3 device)",
     "wpm.wrong-type": "BACpypes3 device: Reject invalid-tag for a value of the wrong datatype (PEER_SUPPORT.md, BACpypes3 device)",
-    "wpm.unknown-object-second": "BACpypes3 device: a plain Error (object/unknown-object) instead of a WritePropertyMultiple-Error naming the first failed write (PEER_SUPPORT.md, BACpypes3 device)"
+    "wpm.unknown-object-second": "BACpypes3 device: Abort application-exceeded-reply-time, because upstream leaves the property identifier out of its WritePropertyMultiple-Error and cannot encode it (PEER_SUPPORT.md, BACpypes3 device)"
   },
   "otfabric|bacpypes": {
     "wp.av1.pv.wrong-type": "legacy BACpypes device: Reject invalid-tag for a value of the wrong datatype"

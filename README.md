@@ -8,7 +8,7 @@ It offers Dockerized BACnet devices, deterministic device fixtures,
 BACnet object models, BBMD and routed-network scenarios, codec test
 vectors, and automated protocol compatibility testing.
 
-A BACnet/SC (Secure Connect) hub and node from BACnet Stack 1.7.0 run in
+A BACnet/SC (Secure Connect) hub and node from BACnet Stack 1.8.0 run in
 their own image (new in 0.17.0).
 
 Reference implementations include BACnet Stack (C), BACpypes3
@@ -23,24 +23,24 @@ by any BACnet client implementation.
 consumes these reference images to validate its own BACnet protocol
 implementation.
 
-**Latest images:** [v0.17.0](https://github.com/otfabric/bacnet-interop/releases/tag/v0.17.0)
+**Latest images:** [v0.18.0](https://github.com/otfabric/bacnet-interop/releases/tag/v0.18.0)
 ([what changed](RELEASE.md#v0170)).
 
 ## Peers
 
 | Image | Upstream | Role |
 |---|---|---|
-| `bacnet-interop-bacnet-stack` | bacnet-stack 1.6.1 (C) | Device oracle (+ BBMD) |
-| `bacnet-interop-bacpypes3` | BACpypes3 0.0.110 (Python) | Device oracle (+ BBMD) |
+| `bacnet-interop-bacnet-stack` | bacnet-stack 1.8.0 (C) | Device oracle (+ BBMD) |
+| `bacnet-interop-bacpypes3` | BACpypes3 0.2.2 (Python) | Device oracle (+ BBMD) |
 | `bacnet-interop-bacpypes` | legacy BACpypes 0.19.0 (Python, PyPI `bacpypes`; not BACpypes3) | Device oracle (+ BBMD), client mode (new in 0.14.0) |
-| `bacnet-interop-bacnet4j` | BACnet4J 6.1.1 (Java) | Device oracle (+ BBMD) |
+| `bacnet-interop-bacnet4j` | BACnet4J 6.1.3 (Java) | Device oracle (+ BBMD) |
 | `bacnet-interop-worldiety` | worldiety/bacnet `3cb2aa80` (Go) | Native transport and APDU layer; the adapter supplies the object model |
 | `bacnet-interop-sysiobacnet` | System.IO.BACnet, NuGet `BACnet` 4.0.0 (C#) | Device oracle; the stack behind YABE (new in 0.10.0) |
 | `bacnet-interop-cbsigma` | cB-Sigma bacnet `v0.2.0` device role and bacnet-sim `v0.1.0` (Go) | Device oracle; the simulator (`CBSIGMA_ROLE=sim`) adds ReadRange, alarms, BBMD and segmentation fault switches (new in 0.13.0) |
 | `bacnet-interop-ulbios` | ulbios/bacnet `227d6227` (Go, no releases) | Small codec library (Who-Is, I-Am, ReadProperty, WriteProperty and their answers): device with an adapter object model, and client mode (new in 0.14.0) |
 | `bacnet-interop-bacnet-js` | @bacnet-js/client 3.3.2 (TypeScript on Node.js) | Device oracle (the adapter supplies the object model) and client (`client` mode) (new in 0.14.0) |
-| `bacnet-interop-bacnet-stack-router` | bacnet-stack 1.6.1 `apps/router` (C) | Native BACnet/IP ↔ BACnet/IP router (new in 0.10.0) |
-| `bacnet-interop-bacnet-stack-sc` | bacnet-stack 1.7.0 `apps/sc-hub` and `apps/server` with libwebsockets 4.3.10 (C) | BACnet/SC hub function and BACnet/SC device node on TCP 4443, mutual TLS with the consumer's certificates (new in 0.17.0) |
+| `bacnet-interop-bacnet-stack-router` | bacnet-stack 1.8.0 `apps/router` (C) | Native BACnet/IP ↔ BACnet/IP router (new in 0.10.0) |
+| `bacnet-interop-bacnet-stack-sc` | bacnet-stack 1.8.0 `apps/sc-hub` and `apps/server` with libwebsockets 4.3.10 (C) | BACnet/SC hub function and BACnet/SC device node on TCP 4443, mutual TLS with the consumer's certificates (new in 0.17.0) |
 | `bacnet-interop-bip-router` | none (Python, written for the tests) | Topology aid for routed scenarios; not evidence about any stack |
 
 What each peer can execute, and where a peer behaves differently from the
@@ -118,7 +118,7 @@ Every image writes JSON Lines to stdout. The first line is the ready event,
 written once the BACnet/IP socket is bound:
 
 ```json
-{"event":"ready","adapter":"bacnet-stack","version":"0.17.0","fixture":"device-baseline-v2","address":"0.0.0.0:47808","peer_version":"bacnet-stack-1.6.1"}
+{"event":"ready","adapter":"bacnet-stack","version":"0.18.0","fixture":"device-baseline-v2","address":"0.0.0.0:47808","peer_version":"bacnet-stack-1.8.0"}
 ```
 
 `version` is the adapter release (a commit for a local build), `peer_version`
@@ -132,7 +132,7 @@ A consumer pins the images by digest (go-bacnet:
 
 ```bash
 # by tag, for a quick local run
-BACNET_STACK_IMAGE=ghcr.io/otfabric/bacnet-interop-bacnet-stack:0.17.0
+BACNET_STACK_IMAGE=ghcr.io/otfabric/bacnet-interop-bacnet-stack:0.18.0
 # by digest, for CI
 BACNET_STACK_IMAGE=ghcr.io/otfabric/bacnet-interop-bacnet-stack@sha256:<digest>
 ```
@@ -217,7 +217,7 @@ bacnet-interop/
     ├── inventory.yaml     build/release input (not public truth)
     ├── bacnet-stack/
     ├── bacnet-stack-router/
-    ├── bacnet-stack-sc/   BACnet/SC hub and device (bacnet-stack 1.7.0, libwebsockets)
+    ├── bacnet-stack-sc/   BACnet/SC hub and device (bacnet-stack 1.8.0, libwebsockets)
     ├── bacpypes3/
     ├── bacpypes/          legacy BACpypes 0.x (not BACpypes3)
     ├── bacnet4j/

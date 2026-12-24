@@ -9,7 +9,7 @@
 #       -f adapters/bacpypes/Dockerfile \
 #       -t bacnet-interop-bacpypes:local .
 
-ARG DEBIAN_DIGEST=sha256:7b140f374b289a7c2befc338f42ebe6441b7ea838a042bbd5acbfca6ec875818
+ARG DEBIAN_DIGEST=sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 
 FROM debian:bookworm-slim@${DEBIAN_DIGEST} AS runtime
 

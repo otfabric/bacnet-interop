@@ -2,8 +2,11 @@
 
 ## Current state
 
-v0.17.0 ([RELEASE.md](RELEASE.md#v0170)) adds `bacnet-stack-sc`, the first
-BACnet/SC peer: upstream bacnet-stack 1.7.0 `apps/sc-hub` (a hub function)
+v0.18.0 ([RELEASE.md](RELEASE.md#v0180)) moves bacnet-stack (all three
+images), BACpypes3, BACnet4J and the base images to their newest releases.
+
+Before it: v0.17.0 ([RELEASE.md](RELEASE.md#v0170)) added `bacnet-stack-sc`, the first
+BACnet/SC peer: upstream bacnet-stack `apps/sc-hub` (a hub function)
 and `apps/server` (a node) with libwebsockets 4.3.10, on TCP 4443 with the
 consumer's certificates, and the fixture `topology-sc-v1` (container contract
 1.2). The other images are unchanged.
@@ -29,12 +32,11 @@ go-bacnet pins a release in `interop/bacnet-interop-pin.json`.
 
 | Stack | Pinned | Newest stable upstream |
 |---|---|---|
-| bacnet-stack (device and router images) | 1.6.1 | 1.7.0 (not adopted yet) |
-| bacnet-stack (BACnet/SC image) | 1.7.0 | 1.7.0 |
+| bacnet-stack (device, router and BACnet/SC images) | 1.8.0 | 1.8.0 (2026-12-08) |
 | libwebsockets (BACnet/SC image) | 4.3.10 | not evaluated (pinned to the v4.3-stable line upstream's BACnet/SC workflow builds) |
-| BACpypes3 | 0.0.110 | 0.0.110 (2026-09-24) |
+| BACpypes3 | 0.2.2 | 0.2.2 (2026-12-20) |
 | legacy BACpypes | 0.19.0 | 0.19.0 |
-| BACnet4J | 6.1.1 | 6.1.1 |
+| BACnet4J | 6.1.3 | 6.1.3 |
 | Worldiety | `3cb2aa80` | the same commit (HEAD of `main`) |
 | System.IO.BACnet | 4.0.0 | 4.0.0 (4.1.0 is a beta) |
 | cB-Sigma bacnet (device role) | `v0.2.0` | `v0.2.0` (2026-10-12) |
@@ -42,19 +44,17 @@ go-bacnet pins a release in `interop/bacnet-interop-pin.json`.
 | ulbios/bacnet | `227d6227` | the same commit (HEAD; no tags) |
 | @bacnet-js/client | 3.3.2 | 3.3.2 |
 
-`scripts/latest-upstream.py` on 2026-11-15. Every pin but bacnet-stack is at
-the newest stable upstream; bacnet-stack 1.7.0 is the next candidate for the
-BACnet/IP images (`make candidate-bacnet-stack`) and is pinned in the
-BACnet/SC image. The last pins moved in v0.10.0, none with an
-adapter change:
+Every pin is at the newest stable upstream on 2026-12-24. What the last
+moves changed (v0.18.0):
 
-- **bacnet-stack 1.6.0 → 1.6.1** (`7a53f0a7`, device and router images). One
-  behaviour changed: a file request with the access method the file does not
-  have is refused with Error services/invalid-file-access-method instead of
-  being executed. upstream `main` is ahead of the tag; only tags are pinned.
-- **BACpypes3 0.0.106 → 0.0.110.** No visible behaviour change; the
+- **bacnet-stack 1.6.1 and 1.7.0 → 1.8.0.** Notification Class objects are no
+  longer created by the stack (the adapter creates instances 0 and 1), and
+  `apps/server` serves only files below `BACNET_FILE_ALLOWED_DIRS`.
+- **BACpypes3 0.0.110 → 0.2.2.** It executes WritePropertyMultiple and has
+  the audit and COV-multiple request classes. WriteGroup no longer works
+  and an unknown object in WritePropertyMultiple gets no Error. The
   DeviceCommunicationControl defects are not fixed in it.
-- **BACnet4J 6.1.0 → 6.1.1.**
+- **BACnet4J 6.1.1 → 6.1.3.** No visible behaviour change.
 
 ## Principles
 
@@ -82,10 +82,11 @@ adapter change:
   I-Am (it works through `bacnet-stack-router`); not investigated. The
   linux/amd64 image was only partly exercised. CreateObject/DeleteObject,
   PrivateTransfer and the BBMD code of the package are not wired.
-- **BACpypes3 WritePropertyMultiple shim:** it answers a failed write with a
-  plain Error, and crashes into device/operational-problem for an unknown
-  property. It should answer with the stack's `WritePropertyMultipleError`
-  naming the failed element.
+- **BACpypes3 0.2.2 regressions:** WriteGroup and the
+  WritePropertyMultiple-Error for an unknown object
+  ([adapters/bacpypes3/README.md](adapters/bacpypes3/README.md#upstream-defects)):
+  restore the WriteGroup scenario and drop the known differences when upstream
+  fixes them.
 - **bacnet-stack record files:** a record read of the v4 record file returns
   one empty record; the seeding in `run_server.py` or upstream needs a look.
 - **BACnet4J releases:** upstream stopped publishing to the Maven repository
@@ -94,7 +95,7 @@ adapter change:
   BACnet4J 7.0 (alpha today) adds the audit services and AuthRequest and
   would turn the audit codec evidence into a real service codec.
 - **Upstream defects to watch:** BACpypes3 DeviceCommunicationControl never
-  takes effect in 0.0.110; when it is fixed the adapter's `smap`
+  takes effect in 0.2.2 either; when it is fixed the adapter's `smap`
   alias goes and the "not enforced" test changes.
 - **Worldiety BBMD and router:** not possible until upstream exposes a server
   path the adapter can configure without inventing forwarding. Upstream HEAD
